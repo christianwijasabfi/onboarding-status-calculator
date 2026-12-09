@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { HowToUse } from "./HowToUse";
+import { OutcomeLegend } from "./OutcomeLegend";
 import {
   DEFAULT_LORA_SAMPLE_ID,
   LORA_SAMPLES,
@@ -18,6 +19,7 @@ import {
   type BuiltDecisionInput,
   type ResolveResult,
 } from "./lib/outcome";
+import { OUTCOME_GUIDE } from "./lib/outcome-guide";
 import {
   GORULES_DOWNLOADS,
   POC_CASE_COUNT,
@@ -551,13 +553,17 @@ export function App() {
         {runError ? <div className="banner error">{runError}</div> : null}
       </section>
 
-      {rawOutput !== null ? (
+      {rawOutput !== null || outcome ? (
         <section className="card">
-          <h2>Raw engine output</h2>
-          <pre>{JSON.stringify(rawOutput, null, 2)}</pre>
+          <h2>Result</h2>
           {outcome ? (
             <>
               <div className={`outcome ${outcome.kind}`}>{outcome.kind}</div>
+              <p className="outcome-explain">{OUTCOME_GUIDE[outcome.kind].summary}</p>
+              <p className="muted">
+                Log value: <code>application_form_lora_event_log.outcome</code> ={" "}
+                <code>{OUTCOME_GUIDE[outcome.kind].logValue}</code>
+              </p>
               <p>
                 Suggested <code>{statusField}</code>:{" "}
                 <strong>{outcome.suggestedStatus ?? "(none)"}</strong>
@@ -590,6 +596,13 @@ export function App() {
               </ul>
             </>
           ) : null}
+          {rawOutput !== null ? (
+            <>
+              <h2>Raw engine output</h2>
+              <pre>{JSON.stringify(rawOutput, null, 2)}</pre>
+            </>
+          ) : null}
+          <OutcomeLegend />
         </section>
       ) : null}
 

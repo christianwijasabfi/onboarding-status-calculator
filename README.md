@@ -17,14 +17,18 @@ The same guide is in the app under **How to use** (open on first visit).
 
 A LORA event is turned into a flat list of inputs. GoRules suggests a `target_status`. The onboarding ApplicationFormSM state machine then decides if that status can be saved. This page does not write to a database. It only shows what onboarding would do.
 
-### Outcomes
+### Outcome states
 
-- **APPLIED** — the move is allowed. Onboarding would save the new status.
-- **NO_CHANGE** — the suggestion is the same as the current status. Nothing is saved.
-- **SKIPPED_BY_GUARD** — the rule returned `skip_when_current_in` and the current status is in that list. The suggestion is ignored before the state machine.
-- **BLOCKED_BY_STATE_MACHINE** — GoRules suggested a status, but ApplicationFormSM does not allow that move. Onboarding would send this to quarantine.
-- **NO_SUGGESTION** — the decision returned no `target_status` (absent or null). Status is not changed.
-- **RULE_ENGINE_ERROR** — the JDM file failed to run. Onboarding would send this to quarantine.
+The colored box is the **onboarding process result** (skip guard + ApplicationFormSM), not a field GoRules returns. Calculator labels stay the same; the log column is `application_form_lora_event_log.outcome`.
+
+| Label | Log value | Meaning |
+| --- | --- | --- |
+| `APPLIED` | `APPLIED` | GoRules suggested `target_status`, current status is not in `skip_when_current_in`, and ApplicationFormSM allows current → target, so onboarding writes the target status. Not quarantined. |
+| `NO_CHANGE` | `SKIPPED_BY_GUARD` | The form is already at `target_status`. Status unchanged. Not quarantined. |
+| `SKIPPED_BY_GUARD` | `SKIPPED_BY_GUARD` | Current status is in `skip_when_current_in`. Status unchanged. Not quarantined. |
+| `NO_SUGGESTION` | `IGNORED_BY_FILTER` | No rule gave a target (R01, R03, R03B, R06B, R14, R15, R99), or (in onboarding only) the form is unknown or not LORA-routed. Event acked. Not quarantined. |
+| `BLOCKED_BY_STATE_MACHINE` | `BLOCKED_BY_STATE_MACHINE` | A target was suggested but ApplicationFormSM has no edge from current status to it. Status unchanged; event quarantined (manual replay). |
+| `RULE_ENGINE_ERROR` | `RULE_ENGINE_ERROR` | Onboarding only (not fully simulated): the rule engine failed on the last delivery (deliveries 1 and 2 retry), returned a target that is not a status name, or the input builder failed. Event quarantined. This calculator shows `RULE_ENGINE_ERROR` when the JDM fails to run. |
 
 ### LORA event JSON
 
@@ -110,6 +114,7 @@ npm test
 
 - `src/sm/application-form-sm.test.ts` — port of `ApplicationFormSMTest.java`.
 - `src/lib/outcome.test.ts` — APPLIED / BLOCKED / guard / input shape.
+- `src/lib/outcome-guide.test.ts` — each outcome has an explanation and TRD log mapping.
 - `src/lib/lora-event.test.ts` — raw event flatten, `$.` keys, collisions, arrays, deny-list, and every bundled sample evaluates.
 - `src/lib/zen-engine.test.ts` — example JDM and bundled PoC mapping (rule_version `2026-12-09-poc`) against zen-engine 2.1.12, including the 154-row CSV and zip/JSON presence.
 

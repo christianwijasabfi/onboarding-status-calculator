@@ -199,6 +199,20 @@ pre {
   color: #8a1f11;
 }
 
+.outcome-explain {
+  margin: 10px 0 8px;
+  max-width: 75ch;
+}
+
+.outcome-legend {
+  margin-top: 20px;
+}
+
+.outcome-legend h3 {
+  margin: 0 0 8px;
+  font-size: 1rem;
+}
+
 table {
   width: 100%;
   border-collapse: collapse;

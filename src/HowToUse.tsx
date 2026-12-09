@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { OutcomeLegend } from "./OutcomeLegend";
 import { GORULES_DOWNLOADS, POC_CASE_COUNT, POC_RULE_VERSION } from "./lib/public-url";
 
 const STORAGE_KEY = "osc-how-to-use-open";
@@ -48,35 +49,7 @@ export function HowToUse() {
             This page does not write to a database. It only shows what onboarding would do.
           </p>
 
-          <h3>Outcomes</h3>
-          <ul>
-            <li>
-              <strong>APPLIED</strong> — the move is allowed. Onboarding would save the new
-              status.
-            </li>
-            <li>
-              <strong>NO_CHANGE</strong> — the suggestion is the same as the current status.
-              Nothing is saved.
-            </li>
-            <li>
-              <strong>SKIPPED_BY_GUARD</strong> — the rule returned{" "}
-              <code>skip_when_current_in</code> and the current status is in that list. The
-              suggestion is ignored before the state machine.
-            </li>
-            <li>
-              <strong>BLOCKED_BY_STATE_MACHINE</strong> — GoRules suggested a status, but
-              ApplicationFormSM does not allow that move. Onboarding would send this to
-              quarantine.
-            </li>
-            <li>
-              <strong>NO_SUGGESTION</strong> — the decision returned no{" "}
-              <code>target_status</code> (absent or null). Status is not changed.
-            </li>
-            <li>
-              <strong>RULE_ENGINE_ERROR</strong> — the JDM file failed to run. Onboarding would
-              send this to quarantine.
-            </li>
-          </ul>
+          <OutcomeLegend />
 
           <h3>LORA event JSON</h3>
           <p>
