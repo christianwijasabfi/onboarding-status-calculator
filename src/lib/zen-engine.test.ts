@@ -1,14 +1,28 @@
+import { existsSync, readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import bae4784Csv from "../samples/bae-4784-poc-cases.csv?raw";
-import bae4784 from "../samples/bae-4784-poc-mapping.json";
-import exampleDecision from "../samples/example-decision.json";
 import exampleBatch from "../samples/example-batch.json";
+import exampleDecision from "../samples/example-decision.json";
 import { createProductionStateMachine } from "../sm/application-form-sm";
 import { batchRowMatches, parseBatchText } from "./batch";
 import { buildDecisionInput, resolveOutcome } from "./outcome";
 import { evaluateJdm, parseJdmJson } from "./zen-engine";
 
 const sm = createProductionStateMachine();
+const downloads = resolve(process.cwd(), "public/downloads");
+const zipPath = resolve(downloads, "gorules-lora-status-mapping.zip");
+const jsonPath = resolve(downloads, "gorules/lora_status_mapping.json");
+const csvPath = resolve(downloads, "gorules/lora_status_mapping.test-cases.csv");
+
+describe("bundled GoRules files", () => {
+  it("includes the zip and JSON, and the JSON parses as JDM", () => {
+    expect(existsSync(zipPath), zipPath).toBe(true);
+    expect(existsSync(jsonPath), jsonPath).toBe(true);
+    const text = readFileSync(jsonPath, "utf8");
+    const jdm = parseJdmJson(text);
+    expect(jdm.nodes?.length).toBeGreaterThan(0);
+  });
+});
 
 describe("GoRules zen-engine 2.1.12", () => {
   it("rejects invalid JSON", () => {
@@ -29,8 +43,9 @@ describe("GoRules zen-engine 2.1.12", () => {
     expect(result.rule_id).toBe("EX01");
   });
 
-  it("evaluates the BAE-4784 PoC mapping", async () => {
-    const raw = await evaluateJdm(bae4784, {
+  it("evaluates the bundled PoC mapping", async () => {
+    const jdm = parseJdmJson(readFileSync(jsonPath, "utf8"));
+    const raw = await evaluateJdm(jdm, {
       event_type: "STATUS_CHANGED",
       loan_status: "approved",
     });
@@ -62,9 +77,9 @@ describe("bundled batch files vs zen-engine", () => {
     }
   });
 
-  it("parses the PoC CSV columns including empty expected_target_status", () => {
-    const cases = parseBatchText(bae4784Csv);
-    expect(cases).toHaveLength(149);
+  it("parses the PoC CSV including empty expected_target_status", () => {
+    const cases = parseBatchText(readFileSync(csvPath, "utf8"));
+    expect(cases).toHaveLength(152);
     expect(cases[0].eventType).toBe("CHANNEL_CHANGED");
     expect(cases[0].assistanceChannel).toBe("ONLINE");
     expect(cases[0].expectedStatus).toBe("VERIFIED");
@@ -74,8 +89,9 @@ describe("bundled batch files vs zen-engine", () => {
     expect(noSuggestion?.expectedStatus ?? null).toBeNull();
   });
 
-  it("BAE-4784 PoC CSV vs zen-engine + ApplicationFormSM", async () => {
-    const cases = parseBatchText(bae4784Csv);
+  it("PoC CSV vs zen-engine + ApplicationFormSM", async () => {
+    const jdm = parseJdmJson(readFileSync(jsonPath, "utf8"));
+    const cases = parseBatchText(readFileSync(csvPath, "utf8"));
     const mismatches: string[] = [];
     for (const row of cases) {
       const input = buildDecisionInput({
@@ -86,7 +102,7 @@ describe("bundled batch files vs zen-engine", () => {
         surveyLocationType: row.surveyLocationType,
         extraJson: row.extraJson,
       });
-      const raw = await evaluateJdm(bae4784, input);
+      const raw = await evaluateJdm(jdm, input);
       const outcome = resolveOutcome({
         currentStatus: row.currentStatus,
         rawOutput: raw,

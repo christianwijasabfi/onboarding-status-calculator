@@ -1,0 +1,563 @@
+{
+  "rule_version": "2026-12-09-poc",
+  "note": "Each input can be pasted into the GoRules simulator. expected_output is what the decision returns. Onboarding then checks target_status against the state machine before saving.",
+  "samples": [
+    {
+      "rule_id": "R01",
+      "input": {
+        "event_type": "STATUS_CHANGED",
+        "loan_status": "new"
+      },
+      "expected_output": {
+        "reason": "NEW_NO_STATUS_CHANGE",
+        "rule_id": "R01",
+        "rule_version": "2026-12-09-poc"
+      }
+    },
+    {
+      "rule_id": "R01",
+      "input": {
+        "event_type": "STATUS_CHANGED",
+        "loan_status": "new",
+        "ignored_key": "x"
+      },
+      "expected_output": {
+        "reason": "NEW_NO_STATUS_CHANGE",
+        "rule_id": "R01",
+        "rule_version": "2026-12-09-poc"
+      }
+    },
+    {
+      "rule_id": "R02",
+      "input": {
+        "event_type": "CHANNEL_CHANGED",
+        "assistance_channel": "ONLINE"
+      },
+      "expected_output": {
+        "rule_id": "R02",
+        "rule_version": "2026-12-09-poc",
+        "skip_when_current_in": [
+          "USER_CONFIRMED",
+          "SURVEY",
+          "APPROVAL_IN_PROGRESS",
+          "APPROVED",
+          "DONE_GO_LIVE",
+          "DISBURSED",
+          "CANCEL",
+          "REJECTED",
+          "LEAD_EXPIRED"
+        ],
+        "target_status": "VERIFIED"
+      }
+    },
+    {
+      "rule_id": "R02",
+      "input": {
+        "event_type": "CHANNEL_CHANGED",
+        "assistance_channel": "SELF_SERVICE"
+      },
+      "expected_output": {
+        "rule_id": "R02",
+        "rule_version": "2026-12-09-poc",
+        "skip_when_current_in": [
+          "USER_CONFIRMED",
+          "SURVEY",
+          "APPROVAL_IN_PROGRESS",
+          "APPROVED",
+          "DONE_GO_LIVE",
+          "DISBURSED",
+          "CANCEL",
+          "REJECTED",
+          "LEAD_EXPIRED"
+        ],
+        "target_status": "VERIFIED"
+      }
+    },
+    {
+      "rule_id": "R02",
+      "input": {
+        "event_type": "CHANNEL_CHANGED",
+        "assistance_channel": "BRANCH"
+      },
+      "expected_output": {
+        "rule_id": "R02",
+        "rule_version": "2026-12-09-poc",
+        "skip_when_current_in": [
+          "USER_CONFIRMED",
+          "SURVEY",
+          "APPROVAL_IN_PROGRESS",
+          "APPROVED",
+          "DONE_GO_LIVE",
+          "DISBURSED",
+          "CANCEL",
+          "REJECTED",
+          "LEAD_EXPIRED"
+        ],
+        "target_status": "VERIFIED"
+      }
+    },
+    {
+      "rule_id": "R02",
+      "input": {
+        "event_type": "CHANNEL_CHANGED",
+        "assistance_channel": "ONLINE",
+        "submission_date": "2026-12-09T10:00:00Z",
+        "status_reservation_expiry": "2026-12-10T00:00:00Z",
+        "customer_contact_mobile_number": "080000000000"
+      },
+      "expected_output": {
+        "rule_id": "R02",
+        "rule_version": "2026-12-09-poc",
+        "skip_when_current_in": [
+          "USER_CONFIRMED",
+          "SURVEY",
+          "APPROVAL_IN_PROGRESS",
+          "APPROVED",
+          "DONE_GO_LIVE",
+          "DISBURSED",
+          "CANCEL",
+          "REJECTED",
+          "LEAD_EXPIRED"
+        ],
+        "target_status": "VERIFIED"
+      }
+    },
+    {
+      "rule_id": "R03",
+      "input": {
+        "event_type": "TASK_CREATED",
+        "task_type": "COLLABORATION_FORM"
+      },
+      "expected_output": {
+        "reason": "TASK_ID_STORED_ONLY",
+        "rule_id": "R03",
+        "rule_version": "2026-12-09-poc"
+      }
+    },
+    {
+      "rule_id": "R03B",
+      "input": {
+        "event_type": "TASK_CREATED",
+        "task_type": "SURVEY"
+      },
+      "expected_output": {
+        "reason": "TASK_TYPE_IGNORED",
+        "rule_id": "R03B",
+        "rule_version": "2026-12-09-poc"
+      }
+    },
+    {
+      "rule_id": "R03B",
+      "input": {
+        "event_type": "TASK_CREATED"
+      },
+      "expected_output": {
+        "reason": "TASK_TYPE_IGNORED",
+        "rule_id": "R03B",
+        "rule_version": "2026-12-09-poc"
+      }
+    },
+    {
+      "rule_id": "R04",
+      "input": {
+        "event_type": "SUBMISSION_DATE_CHANGED"
+      },
+      "expected_output": {
+        "rule_id": "R04",
+        "rule_version": "2026-12-09-poc",
+        "skip_when_current_in": [
+          "SURVEY",
+          "APPROVAL_IN_PROGRESS",
+          "APPROVED",
+          "DONE_GO_LIVE",
+          "DISBURSED",
+          "CANCEL",
+          "REJECTED",
+          "LEAD_EXPIRED"
+        ],
+        "target_status": "USER_CONFIRMED"
+      }
+    },
+    {
+      "rule_id": "R05",
+      "input": {
+        "event_type": "STATUS_CHANGED",
+        "loan_status": "pre_qualified"
+      },
+      "expected_output": {
+        "rule_id": "R05",
+        "rule_version": "2026-12-09-poc",
+        "target_status": "SURVEY"
+      }
+    },
+    {
+      "rule_id": "R05",
+      "input": {
+        "event_type": "STATUS_CHANGED",
+        "loan_status": "pre_qualified",
+        "survey_location_type": "unknown_place"
+      },
+      "expected_output": {
+        "rule_id": "R05",
+        "rule_version": "2026-12-09-poc",
+        "target_status": "SURVEY"
+      }
+    },
+    {
+      "rule_id": "R05A",
+      "input": {
+        "event_type": "STATUS_CHANGED",
+        "loan_status": "pre_qualified",
+        "survey_location_type": "branch"
+      },
+      "expected_output": {
+        "rule_id": "R05A",
+        "rule_version": "2026-12-09-poc",
+        "survey_type": "WALKIN",
+        "target_status": "SURVEY"
+      }
+    },
+    {
+      "rule_id": "R05A",
+      "input": {
+        "event_type": "STATUS_CHANGED",
+        "loan_status": "pre_qualified",
+        "survey_location_type": "branch",
+        "task_id": "7b0e-task-0001",
+        "submission_date": "2026-12-09T10:00:00Z",
+        "license_plate_reservation": true,
+        "no_deal_requested": false,
+        "customer_contact_mobile_number": "080000000000"
+      },
+      "expected_output": {
+        "rule_id": "R05A",
+        "rule_version": "2026-12-09-poc",
+        "survey_type": "WALKIN",
+        "target_status": "SURVEY"
+      }
+    },
+    {
+      "rule_id": "R05B",
+      "input": {
+        "event_type": "STATUS_CHANGED",
+        "loan_status": "pre_qualified",
+        "survey_location_type": "home"
+      },
+      "expected_output": {
+        "rule_id": "R05B",
+        "rule_version": "2026-12-09-poc",
+        "survey_type": "SURVEY",
+        "target_status": "SURVEY"
+      }
+    },
+    {
+      "rule_id": "R05C",
+      "input": {
+        "event_type": "STATUS_CHANGED",
+        "loan_status": "pre_qualified",
+        "survey_location_type": "virtual"
+      },
+      "expected_output": {
+        "rule_id": "R05C",
+        "rule_version": "2026-12-09-poc",
+        "survey_type": "VIRTUAL",
+        "target_status": "SURVEY"
+      }
+    },
+    {
+      "rule_id": "R06",
+      "input": {
+        "event_type": "TASK_ASSIGNED",
+        "task_type": "SURVEY"
+      },
+      "expected_output": {
+        "rule_id": "R06",
+        "rule_version": "2026-12-09-poc",
+        "target_status": "SURVEY"
+      }
+    },
+    {
+      "rule_id": "R06",
+      "input": {
+        "event_type": "TASK_ASSIGNED",
+        "task_type": "4W_VIRTUAL_SURVEY"
+      },
+      "expected_output": {
+        "rule_id": "R06",
+        "rule_version": "2026-12-09-poc",
+        "target_status": "SURVEY"
+      }
+    },
+    {
+      "rule_id": "R06",
+      "input": {
+        "event_type": "TASK_ASSIGNED",
+        "task_type": "4W_BRANCH_SURVEY"
+      },
+      "expected_output": {
+        "rule_id": "R06",
+        "rule_version": "2026-12-09-poc",
+        "target_status": "SURVEY"
+      }
+    },
+    {
+      "rule_id": "R06",
+      "input": {
+        "event_type": "TASK_ASSIGNED",
+        "task_type": "4W_HOME_SURVEY"
+      },
+      "expected_output": {
+        "rule_id": "R06",
+        "rule_version": "2026-12-09-poc",
+        "target_status": "SURVEY"
+      }
+    },
+    {
+      "rule_id": "R06",
+      "input": {
+        "event_type": "TASK_ASSIGNED",
+        "task_type": "SURVEY",
+        "task_id": "7b0e-task-0002",
+        "task_status": "ASSIGNED",
+        "assignee_branch": 123,
+        "document_id": "1c9d-form-0003"
+      },
+      "expected_output": {
+        "rule_id": "R06",
+        "rule_version": "2026-12-09-poc",
+        "target_status": "SURVEY"
+      }
+    },
+    {
+      "rule_id": "R06B",
+      "input": {
+        "event_type": "TASK_ASSIGNED",
+        "task_type": "RESURVEY"
+      },
+      "expected_output": {
+        "reason": "TASK_TYPE_IGNORED",
+        "rule_id": "R06B",
+        "rule_version": "2026-12-09-poc"
+      }
+    },
+    {
+      "rule_id": "R06B",
+      "input": {
+        "event_type": "TASK_ASSIGNED",
+        "task_type": "ENVIRONMENT_CHECK"
+      },
+      "expected_output": {
+        "reason": "TASK_TYPE_IGNORED",
+        "rule_id": "R06B",
+        "rule_version": "2026-12-09-poc"
+      }
+    },
+    {
+      "rule_id": "R06B",
+      "input": {
+        "event_type": "TASK_ASSIGNED"
+      },
+      "expected_output": {
+        "reason": "TASK_TYPE_IGNORED",
+        "rule_id": "R06B",
+        "rule_version": "2026-12-09-poc"
+      }
+    },
+    {
+      "rule_id": "R07",
+      "input": {
+        "event_type": "STATUS_CHANGED",
+        "loan_status": "pre_approved"
+      },
+      "expected_output": {
+        "rule_id": "R07",
+        "rule_version": "2026-12-09-poc",
+        "target_status": "APPROVAL_IN_PROGRESS"
+      }
+    },
+    {
+      "rule_id": "R08",
+      "input": {
+        "event_type": "STATUS_CHANGED",
+        "loan_status": "approved"
+      },
+      "expected_output": {
+        "rule_id": "R08",
+        "rule_version": "2026-12-09-poc",
+        "target_status": "APPROVED"
+      }
+    },
+    {
+      "rule_id": "R09",
+      "input": {
+        "event_type": "STATUS_CHANGED",
+        "loan_status": "live"
+      },
+      "expected_output": {
+        "rule_id": "R09",
+        "rule_version": "2026-12-09-poc",
+        "target_status": "DONE_GO_LIVE"
+      }
+    },
+    {
+      "rule_id": "R10",
+      "input": {
+        "event_type": "STATUS_CHANGED",
+        "loan_status": "disbursed"
+      },
+      "expected_output": {
+        "rule_id": "R10",
+        "rule_version": "2026-12-09-poc",
+        "target_status": "DISBURSED"
+      }
+    },
+    {
+      "rule_id": "R11",
+      "input": {
+        "event_type": "STATUS_CHANGED",
+        "loan_status": "canceled"
+      },
+      "expected_output": {
+        "rule_id": "R11",
+        "rule_version": "2026-12-09-poc",
+        "target_status": "CANCEL"
+      }
+    },
+    {
+      "rule_id": "R12",
+      "input": {
+        "event_type": "STATUS_CHANGED",
+        "loan_status": "rejected"
+      },
+      "expected_output": {
+        "rule_id": "R12",
+        "rule_version": "2026-12-09-poc",
+        "target_status": "REJECTED"
+      }
+    },
+    {
+      "rule_id": "R13",
+      "input": {
+        "event_type": "STATUS_CHANGED",
+        "loan_status": "expired"
+      },
+      "expected_output": {
+        "rule_id": "R13",
+        "rule_version": "2026-12-09-poc",
+        "target_status": "LEAD_EXPIRED"
+      }
+    },
+    {
+      "rule_id": "R14",
+      "input": {
+        "event_type": "NEGO_REQUEST"
+      },
+      "expected_output": {
+        "reason": "NEGO_REQUEST_NOT_A_STATUS_EVENT",
+        "rule_id": "R14",
+        "rule_version": "2026-12-09-poc"
+      }
+    },
+    {
+      "rule_id": "R15",
+      "input": {
+        "event_type": "CANCELLATION_REQUEST"
+      },
+      "expected_output": {
+        "reason": "CANCELLATION_REQUEST_NOT_A_STATUS_EVENT",
+        "rule_id": "R15",
+        "rule_version": "2026-12-09-poc"
+      }
+    },
+    {
+      "rule_id": "R99",
+      "input": {
+        "event_type": "STATUS_CHANGED",
+        "loan_status": "weird_status"
+      },
+      "expected_output": {
+        "reason": "NO_RULE",
+        "rule_id": "R99",
+        "rule_version": "2026-12-09-poc"
+      }
+    },
+    {
+      "rule_id": "R99",
+      "input": {
+        "event_type": "STATUS_CHANGED",
+        "loan_status": "GO_LIVE"
+      },
+      "expected_output": {
+        "reason": "NO_RULE",
+        "rule_id": "R99",
+        "rule_version": "2026-12-09-poc"
+      }
+    },
+    {
+      "rule_id": "R99",
+      "input": {
+        "event_type": "STATUS_CHANGED",
+        "loan_status": "CANCELLED"
+      },
+      "expected_output": {
+        "reason": "NO_RULE",
+        "rule_id": "R99",
+        "rule_version": "2026-12-09-poc"
+      }
+    },
+    {
+      "rule_id": "R99",
+      "input": {
+        "event_type": "STATUS_CHANGED"
+      },
+      "expected_output": {
+        "reason": "NO_RULE",
+        "rule_id": "R99",
+        "rule_version": "2026-12-09-poc"
+      }
+    },
+    {
+      "rule_id": "R99",
+      "input": {
+        "event_type": "CHANNEL_CHANGED",
+        "assistance_channel": "WALKIN"
+      },
+      "expected_output": {
+        "reason": "NO_RULE",
+        "rule_id": "R99",
+        "rule_version": "2026-12-09-poc"
+      }
+    },
+    {
+      "rule_id": "R99",
+      "input": {
+        "event_type": "CHANNEL_CHANGED"
+      },
+      "expected_output": {
+        "reason": "NO_RULE",
+        "rule_id": "R99",
+        "rule_version": "2026-12-09-poc"
+      }
+    },
+    {
+      "rule_id": "R99",
+      "input": {
+        "event_type": "SOMETHING_ELSE"
+      },
+      "expected_output": {
+        "reason": "NO_RULE",
+        "rule_id": "R99",
+        "rule_version": "2026-12-09-poc"
+      }
+    },
+    {
+      "rule_id": "R99",
+      "input": {},
+      "expected_output": {
+        "reason": "NO_RULE",
+        "rule_id": "R99",
+        "rule_version": "2026-12-09-poc"
+      }
+    }
+  ]
+}

@@ -1,15 +1,21 @@
 import { useMemo, useState } from "react";
-import bae4784BatchCsv from "./samples/bae-4784-poc-cases.csv?raw";
-import bae4784Decision from "./samples/bae-4784-poc-mapping.json";
+import { HowToUse } from "./HowToUse";
 import exampleBatch from "./samples/example-batch.json";
 import exampleDecision from "./samples/example-decision.json";
 import { batchRowMatches, parseBatchText, type BatchCase } from "./lib/batch";
 import {
   buildDecisionInput,
   DEFAULT_STATUS_FIELD,
+  EMPTY_FIELDS,
   resolveOutcome,
   type ResolveResult,
 } from "./lib/outcome";
+import {
+  GORULES_DOWNLOADS,
+  POC_CASE_COUNT,
+  POC_RULE_VERSION,
+  POC_SAMPLE_COUNT,
+} from "./lib/public-url";
 import { evaluateJdm, parseJdmJson, type JdmDocument } from "./lib/zen-engine";
 import { createProductionStateMachine } from "./sm/application-form-sm";
 import { APPLICATION_STATUSES, type ApplicationStatus } from "./sm/statuses";
@@ -124,8 +130,14 @@ export function App() {
       );
     } catch (error) {
       setRawOutput(null);
-      setOutcome(null);
       setRunError(error instanceof Error ? error.message : String(error));
+      setOutcome({
+        kind: "RULE_ENGINE_ERROR",
+        currentStatus,
+        suggestedStatus: null,
+        allowedFromCurrent: sm.allowedTargets(currentStatus),
+        fields: EMPTY_FIELDS,
+      });
     } finally {
       setRunning(false);
     }
@@ -160,10 +172,17 @@ export function App() {
           const pass = batchRowMatches(row, actual);
           results.push({ row, pass, actual });
         } catch (error) {
+          const actual: ResolveResult = {
+            kind: "RULE_ENGINE_ERROR",
+            currentStatus: row.currentStatus,
+            suggestedStatus: null,
+            allowedFromCurrent: sm.allowedTargets(row.currentStatus),
+            fields: EMPTY_FIELDS,
+          };
           results.push({
             row,
-            pass: false,
-            actual: null,
+            pass: batchRowMatches(row, actual),
+            actual,
             error: error instanceof Error ? error.message : String(error),
           });
         }
@@ -182,9 +201,33 @@ export function App() {
       <h1>Onboarding status calculator</h1>
       <p className="lede">
         Client-side test harness: a GoRules JDM suggests <code>target_status</code>, then
-        ApplicationFormSM decides whether onboarding would save it. Nothing is persisted. Sample
-        rules are example or draft data, not published BFI production rules.
+        ApplicationFormSM decides whether onboarding would save it. Nothing is persisted. Bundled
+        files are PoC / example data, not published BFI production rules.
       </p>
+
+      <HowToUse />
+
+      <section className="card">
+        <h2>Download GoRules files</h2>
+        <p className="muted">
+          rule_version {POC_RULE_VERSION}. {POC_CASE_COUNT} test cases. {POC_SAMPLE_COUNT} sample
+          inputs.
+        </p>
+        <div className="row">
+          <a className="button" href={GORULES_DOWNLOADS.zip} download>
+            Download zip
+          </a>
+          <a href={GORULES_DOWNLOADS.decision} download>
+            lora_status_mapping.json
+          </a>
+          <a href={GORULES_DOWNLOADS.samples} download>
+            lora_status_mapping.samples.json
+          </a>
+          <a href={GORULES_DOWNLOADS.cases} download>
+            lora_status_mapping.test-cases.csv
+          </a>
+        </div>
+      </section>
 
       <section className="card">
         <h2>1. Decision file (JDM JSON)</h2>
@@ -195,6 +238,24 @@ export function App() {
         <div className="row">
           <button
             type="button"
+            onClick={() => {
+              void (async () => {
+                try {
+                  const res = await fetch(GORULES_DOWNLOADS.decision);
+                  if (!res.ok) throw new Error(`Could not load bundled decision (${res.status})`);
+                  const text = await res.text();
+                  setPaste(text);
+                  loadJdm("Bundled PoC decision (2026-12-09)", text);
+                } catch (error) {
+                  setDecisionError(error instanceof Error ? error.message : String(error));
+                }
+              })();
+            }}
+          >
+            Load bundled PoC decision
+          </button>
+          <button
+            type="button"
             className="secondary"
             onClick={() => {
               const text = JSON.stringify(exampleDecision, null, 2);
@@ -203,17 +264,6 @@ export function App() {
             }}
           >
             Load example decision table
-          </button>
-          <button
-            type="button"
-            className="secondary"
-            onClick={() => {
-              const text = JSON.stringify(bae4784Decision, null, 2);
-              setPaste(text);
-              loadJdm("BAE-4784 PoC mapping (2026-12-09)", text);
-            }}
-          >
-            Load BAE-4784 PoC mapping (2026-12-09)
           </button>
         </div>
         <div className="grid" style={{ marginTop: 12 }}>
@@ -413,11 +463,20 @@ export function App() {
             type="button"
             className="secondary"
             onClick={() => {
-              setBatchText(bae4784BatchCsv);
-              void runBatch(bae4784BatchCsv);
+              void (async () => {
+                try {
+                  const res = await fetch(GORULES_DOWNLOADS.cases);
+                  if (!res.ok) throw new Error(`Could not load bundled CSV (${res.status})`);
+                  const text = await res.text();
+                  setBatchText(text);
+                  await runBatch(text);
+                } catch (error) {
+                  setBatchError(error instanceof Error ? error.message : String(error));
+                }
+              })();
             }}
           >
-            Run BAE-4784 PoC batch
+            Run bundled PoC CSV
           </button>
         </div>
         <label htmlFor="batch-file" style={{ marginTop: 12 }}>

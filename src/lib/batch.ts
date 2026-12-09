@@ -22,6 +22,7 @@ const OUTCOMES: OutcomeKind[] = [
   "NO_CHANGE",
   "NO_SUGGESTION",
   "SKIPPED_BY_GUARD",
+  "RULE_ENGINE_ERROR",
 ];
 
 function asOutcome(value: unknown): OutcomeKind | undefined {
@@ -56,6 +57,44 @@ function readOptionalString(
   return undefined;
 }
 
+const CORE_OR_META_KEYS = new Set([
+  "id",
+  "name",
+  "note",
+  "event_type",
+  "eventType",
+  "loan_status",
+  "loanStatus",
+  "task_type",
+  "taskType",
+  "assistance_channel",
+  "assistanceChannel",
+  "survey_location_type",
+  "surveyLocationType",
+  "extra_json",
+  "extraJson",
+  "extra",
+  "current_status",
+  "currentStatus",
+  "expected_target_status",
+  "expected_status",
+  "expectedStatus",
+  "expected_rule_id",
+  "expectedRuleId",
+  "expected_outcome",
+  "expectedOutcome",
+]);
+
+function extraKeysFromRow(raw: Record<string, unknown>): Record<string, unknown> {
+  const extras: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(raw)) {
+    if (CORE_OR_META_KEYS.has(key)) continue;
+    if (value === null || value === undefined || value === "") continue;
+    extras[key] = value;
+  }
+  return extras;
+}
+
 function fromObject(raw: Record<string, unknown>, index: number): BatchCase {
   const current = String(
     raw.current_status ?? raw.currentStatus ?? "",
@@ -63,6 +102,11 @@ function fromObject(raw: Record<string, unknown>, index: number): BatchCase {
   if (!isApplicationStatus(current)) {
     throw new Error(`Row ${index + 1}: unknown current_status "${current}"`);
   }
+  const extraFromJson = parseExtra(raw.extra_json ?? raw.extraJson ?? raw.extra);
+  const extraObject =
+    extraFromJson && typeof extraFromJson === "object" && !Array.isArray(extraFromJson)
+      ? (extraFromJson as Record<string, unknown>)
+      : {};
   return {
     id: String(raw.id ?? raw.name ?? `row-${index + 1}`),
     eventType: String(raw.event_type ?? raw.eventType ?? ""),
@@ -70,7 +114,7 @@ function fromObject(raw: Record<string, unknown>, index: number): BatchCase {
     taskType: String(raw.task_type ?? raw.taskType ?? ""),
     assistanceChannel: String(raw.assistance_channel ?? raw.assistanceChannel ?? ""),
     surveyLocationType: String(raw.survey_location_type ?? raw.surveyLocationType ?? ""),
-    extraJson: parseExtra(raw.extra_json ?? raw.extraJson ?? raw.extra),
+    extraJson: { ...extraObject, ...extraKeysFromRow(raw) },
     currentStatus: current,
     expectedOutcome: asOutcome(raw.expected_outcome ?? raw.expectedOutcome),
     expectedStatus: readOptionalString(raw, [

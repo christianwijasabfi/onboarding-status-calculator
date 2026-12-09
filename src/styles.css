@@ -95,6 +95,37 @@ button.secondary {
   color: #173a5b;
 }
 
+a.button {
+  display: inline-block;
+  font: inherit;
+  border-radius: 6px;
+  padding: 8px 12px;
+  background: #173a5b;
+  color: #fff;
+  text-decoration: none;
+}
+
+.help-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.help-head h2 {
+  margin: 0;
+}
+
+.help-body h3 {
+  margin: 16px 0 6px;
+  font-size: 1rem;
+}
+
+.help-body p,
+.help-body li {
+  max-width: 75ch;
+}
+
 button:disabled {
   opacity: 0.55;
   cursor: not-allowed;
@@ -150,6 +181,11 @@ pre {
 .outcome.SKIPPED_BY_GUARD {
   background: #fff4d6;
   color: #7a4b00;
+}
+
+.outcome.RULE_ENGINE_ERROR {
+  background: #fde8e8;
+  color: #8a1f11;
 }
 
 table {

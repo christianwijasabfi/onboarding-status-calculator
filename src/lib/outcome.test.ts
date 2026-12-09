@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createProductionStateMachine } from "../sm/application-form-sm";
-import { buildDecisionInput, resolveOutcome } from "./outcome";
+import { buildDecisionInput, flattenPayload, resolveOutcome } from "./outcome";
 
 const sm = createProductionStateMachine();
 
@@ -78,5 +78,29 @@ describe("buildDecisionInput", () => {
       assistance_channel: "BRANCH",
     });
     expect("task_type" in input).toBe(false);
+  });
+
+  it("flattens nested extra keys and drops arrays", () => {
+    const input = buildDecisionInput({
+      eventType: "STATUS_CHANGED",
+      loanStatus: "new",
+      taskType: "",
+      assistanceChannel: "",
+      surveyLocationType: "",
+      extraJson: {
+        ignored_key: "x",
+        nested: { inner: 1 },
+        list: [1, 2],
+      },
+    });
+    expect(input.ignored_key).toBe("x");
+    expect(input.nested_inner).toBe(1);
+    expect("list" in input).toBe(false);
+  });
+});
+
+describe("flattenPayload", () => {
+  it("joins nested paths with underscore", () => {
+    expect(flattenPayload({ a: { b: "c" } })).toEqual({ a_b: "c" });
   });
 });

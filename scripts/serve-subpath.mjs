@@ -22,6 +22,8 @@ const types = {
   ".json": "application/json; charset=utf-8",
   ".svg": "image/svg+xml",
   ".txt": "text/plain; charset=utf-8",
+  ".zip": "application/zip",
+  ".csv": "text/csv; charset=utf-8",
 };
 
 function send(res, status, body, extra = {}) {

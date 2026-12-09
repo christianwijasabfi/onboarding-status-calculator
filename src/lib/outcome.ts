@@ -8,7 +8,17 @@ export type OutcomeKind =
   | "BLOCKED_BY_STATE_MACHINE"
   | "NO_CHANGE"
   | "NO_SUGGESTION"
-  | "SKIPPED_BY_GUARD";
+  | "SKIPPED_BY_GUARD"
+  | "RULE_ENGINE_ERROR";
+
+export const EMPTY_FIELDS: DecisionFields = {
+  suggestedStatus: null,
+  ruleId: null,
+  reason: null,
+  ruleVersion: null,
+  skipWhenCurrentIn: [],
+  extras: {},
+};
 
 export type DecisionFields = {
   suggestedStatus: string | null;
@@ -142,6 +152,29 @@ export function resolveOutcome(options: {
   };
 }
 
+/**
+ * Flatten nested objects to `path_joined_with_underscores`. Arrays are dropped.
+ * Scalars are kept as-is.
+ */
+export function flattenPayload(value: unknown, prefix = ""): Record<string, unknown> {
+  if (value === null || value === undefined) return {};
+  if (Array.isArray(value)) return {};
+  if (typeof value !== "object") {
+    return prefix ? { [prefix]: value } : {};
+  }
+  const out: Record<string, unknown> = {};
+  for (const [key, child] of Object.entries(value as Record<string, unknown>)) {
+    const path = prefix ? `${prefix}_${key}` : key;
+    if (Array.isArray(child) || child === undefined) continue;
+    if (child !== null && typeof child === "object") {
+      Object.assign(out, flattenPayload(child, path));
+    } else {
+      out[path] = child;
+    }
+  }
+  return out;
+}
+
 export function buildDecisionInput(fields: {
   eventType: string;
   loanStatus: string;
@@ -150,10 +183,7 @@ export function buildDecisionInput(fields: {
   surveyLocationType: string;
   extraJson: unknown;
 }): Record<string, unknown> {
-  const extra =
-    fields.extraJson && typeof fields.extraJson === "object" && !Array.isArray(fields.extraJson)
-      ? { ...(fields.extraJson as Record<string, unknown>) }
-      : {};
+  const extra = flattenPayload(fields.extraJson);
   const named: Record<string, unknown> = {};
   if (fields.eventType !== "") named.event_type = fields.eventType;
   if (fields.loanStatus !== "") named.loan_status = fields.loanStatus;

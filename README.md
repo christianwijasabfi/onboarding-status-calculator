@@ -7,7 +7,53 @@ Static, browser-only testing tool for a planned bravo-onboarding-service flow:
 3. Onboarding would save that status only if `ApplicationFormSM` allows the move from the current application status.
 4. If the decision returns `skip_when_current_in` and the current status is in that list, the suggestion is skipped **before** the state machine (`SKIPPED_BY_GUARD`).
 
-Nothing is persisted. There is no backend and no database. The only network activity is loading the app (and its bundled WASM). Bundled rule files are **example data** or a **BAE-4784 PoC mapping (2026-12-09)**, not published BFI production rules. Do not put personal data into the page.
+Nothing is persisted. There is no backend and no database. The only network activity is loading the app (and its bundled WASM). Bundled rule files are **example data** or a **PoC mapping (rule_version 2026-12-09-poc)**, not published BFI production rules. Do not put personal data into the page.
+
+The same guide is in the app under **How to use** (open on first visit).
+
+## How to use
+
+### What the calculator does
+
+A LORA event is turned into a flat list of inputs. GoRules suggests a `target_status`. The onboarding ApplicationFormSM state machine then decides if that status can be saved. This page does not write to a database. It only shows what onboarding would do.
+
+### Outcomes
+
+- **APPLIED** — the move is allowed. Onboarding would save the new status.
+- **NO_CHANGE** — the suggestion is the same as the current status. Nothing is saved.
+- **SKIPPED_BY_GUARD** — the rule returned `skip_when_current_in` and the current status is in that list. The suggestion is ignored before the state machine.
+- **BLOCKED_BY_STATE_MACHINE** — GoRules suggested a status, but ApplicationFormSM does not allow that move. Onboarding would send this to quarantine.
+- **NO_SUGGESTION** — the decision returned no `target_status` (absent or null). Status is not changed.
+- **RULE_ENGINE_ERROR** — the JDM file failed to run. Onboarding would send this to quarantine.
+
+### Try one event
+
+1. Click **Load bundled PoC decision**, or upload a JDM JSON file from the GoRules editor.
+2. Fill `event_type`, `loan_status`, `task_type`, `assistance_channel`, and `survey_location_type` as needed.
+3. Add extra scalar payload keys in the extra JSON box. Nested keys are flattened to the full path joined with `_`. Arrays are dropped.
+4. Pick the current onboarding status. It is not sent to GoRules.
+5. Click **Run decision**. Read the outcome, `target_status`, and `rule_id`.
+
+### Bundled test cases
+
+Load the PoC decision first. Then click **Run bundled PoC CSV** (152 cases, rule_version `2026-12-09-poc`). You can also upload your own CSV.
+
+To change a rule: edit the table in GoRules, export JDM JSON, load it here, and run the same cases again.
+
+### Download the files
+
+In the app, use **Download GoRules files**. Paths (relative, so they work under a subfolder):
+
+- `downloads/gorules-lora-status-mapping.zip`
+- `downloads/gorules/lora_status_mapping.json`
+- `downloads/gorules/lora_status_mapping.samples.json` (41 sample inputs)
+- `downloads/gorules/lora_status_mapping.test-cases.csv` (152 cases)
+
+The zip is also on GitHub release `build-2026-12-09`.
+
+### Limits
+
+The state machine copy is from bravo-onboarding-service master commit `1ab891e7b`. A new status or a new allowed edge needs an onboarding change. This app will not invent those transitions.
 
 ## Run locally
 
@@ -56,7 +102,7 @@ npm test
 
 - `src/sm/application-form-sm.test.ts` — port of `ApplicationFormSMTest.java`.
 - `src/lib/outcome.test.ts` — APPLIED / BLOCKED / guard / input shape.
-- `src/lib/zen-engine.test.ts` — example JDM and BAE-4784 PoC mapping (rule_version `2026-12-09-poc`) against zen-engine 2.1.12, including the 149-row CSV.
+- `src/lib/zen-engine.test.ts` — example JDM and bundled PoC mapping (rule_version `2026-12-09-poc`) against zen-engine 2.1.12, including the 152-row CSV and zip/JSON presence.
 
 Optional browser check (needs Chrome and `playwright-core`):
 

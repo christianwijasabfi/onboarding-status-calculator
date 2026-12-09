@@ -1,0 +1,13 @@
+# Same-origin downloads under COEP: CORP is already set by the parent
+# .htaccess. Attachment so File Manager / browser save the files.
+<IfModule mod_mime.c>
+  AddType application/zip .zip
+  AddType application/json .json
+  AddType text/csv .csv
+</IfModule>
+<IfModule mod_headers.c>
+  <FilesMatch "\.(zip|json|csv)$">
+    Header always set Content-Disposition "attachment"
+    Header always set Cross-Origin-Resource-Policy "same-origin"
+  </FilesMatch>
+</IfModule>
