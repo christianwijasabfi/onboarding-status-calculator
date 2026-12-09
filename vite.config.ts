@@ -29,8 +29,14 @@ function coopCoep(): Plugin {
   };
 }
 
+function viteBase(): string {
+  const raw = process.env.BASE_PATH;
+  if (!raw || raw === "./") return "./";
+  return raw.endsWith("/") ? raw : `${raw}/`;
+}
+
 export default defineConfig({
-  base: "./",
+  base: viteBase(),
   plugins: [react(), coopCoep()],
   optimizeDeps: {
     exclude: [

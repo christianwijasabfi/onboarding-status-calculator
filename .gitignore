@@ -6,3 +6,5 @@ coverage
 .vite
 playwright-report
 test-results
+.env.hostinger
+onboarding-status-calculator-dist.zip

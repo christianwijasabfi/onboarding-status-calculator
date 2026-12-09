@@ -66,25 +66,65 @@ npx playwright-core install  # or use system Google Chrome
 node scripts/browser-e2e.mjs
 ```
 
-## Deploy
+## Deploy to Hostinger
 
-This is a static Vite app (`dist/`). Any static host works **if** it sends:
+The owner hosts on Hostinger shared hosting (Apache/LiteSpeed). There is no Node on the server: upload the built `dist/` files (including `.htaccess`) via FTP/FTPS or hPanel File Manager.
 
-```
-Cross-Origin-Opener-Policy: same-origin
-Cross-Origin-Embedder-Policy: require-corp
-```
+### FTP details in hPanel
 
-`public/_headers` is for Cloudflare Pages / Netlify. `vercel.json` is for Vercel.
+1. Log in to [hPanel](https://hpanel.hostinger.com).
+2. Open **Files → FTP Accounts** (or **Websites → Manage → FTP Accounts**).
+3. Note **FTP hostname** (often `ftp.yourdomain.com`), **username**, and **password**. Port is usually `21` with explicit FTPS.
+4. The web root is typically `public_html`. For a subfolder site, use `public_html/calculator` (create the folder first).
 
-Cloudflare Pages example:
+Copy `.env.hostinger.example` to `.env.hostinger` (gitignored) and fill those values. Do not commit the password file.
+
+### One-command deploy (FTPS)
+
+On the Mac:
 
 ```bash
-npm run build
-npx wrangler pages deploy dist --project-name onboarding-status-calculator
+brew install lftp    # once, if lftp is missing
+chmod +x scripts/deploy-hostinger.sh
+./scripts/deploy-hostinger.sh
 ```
 
-GitHub Pages cannot set those headers, so the WASM engine may fail there.
+The script runs `npm ci`, `npm test`, and `npm run build`, then `lftp mirror -R --delete` of `dist/` to `HOSTINGER_REMOTE_DIR` (default `public_html`). Add `--dry-run` to print the mirror plan without changing the server. If env vars are unset, it prompts; the password is hidden and never printed.
+
+### Zip for File Manager
+
+```bash
+./scripts/deploy-hostinger.sh --zip
+```
+
+That writes `onboarding-status-calculator-dist.zip`. In File Manager, open `public_html` (or `public_html/calculator`), upload the zip, extract it there so `.htaccess` sits next to `index.html`.
+
+### Subfolder (`https://domain/calculator/`)
+
+The default Vite `base` is `./`, so asset and WASM URLs are relative to `index.html` and work under a subpath. Upload `dist/` into `public_html/calculator` (set `HOSTINGER_REMOTE_DIR=public_html/calculator`).
+
+To bake an absolute prefix instead:
+
+```bash
+BASE_PATH=/calculator/ npm run build
+```
+
+### Verify headers and the engine
+
+```bash
+curl -sI https://YOUR_DOMAIN/ | grep -iE 'cross-origin|content-type'
+curl -sI https://YOUR_DOMAIN/assets/zen-engine.wasm32-wasip1-*.wasm | grep -iE 'cross-origin|content-type'
+```
+
+You want `Cross-Origin-Opener-Policy: same-origin`, `Cross-Origin-Embedder-Policy: require-corp`, `Cross-Origin-Resource-Policy: same-origin`, and `Content-Type: application/wasm` on the `.wasm` file.
+
+Then open the site, click **Load BAE-4784 PoC mapping (2026-12-09)**, **Run decision**, and confirm an outcome (not a WASM/header error). First run downloads ~16MB of WASM.
+
+The engine is the in-page WASI module plus that one `.wasm` file. There is no extra worker script to upload; `.htaccess` applies the isolation headers to every file in the folder, including JS and WASM.
+
+### Other static hosts
+
+`public/_headers` is for Cloudflare Pages / Netlify. `vercel.json` is for Vercel. GitHub Pages cannot set COOP/COEP, so the WASM engine may fail there.
 
 ## Java SM vs its tests
 
