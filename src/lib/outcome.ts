@@ -175,6 +175,60 @@ export function flattenPayload(value: unknown, prefix = ""): Record<string, unkn
   return out;
 }
 
+export const CORE_INPUT_KEYS = [
+  "event_type",
+  "loan_status",
+  "task_type",
+  "assistance_channel",
+  "survey_location_type",
+] as const;
+
+export const DEFAULT_DENY_PATTERNS = ["name", "phone", "mobile", "nik", "email", "address"];
+
+const CORE_INPUT_KEY_SET = new Set<string>(CORE_INPUT_KEYS);
+
+function normalizeDenyKey(key: string): string {
+  return key.startsWith("$.") ? key.slice(2) : key;
+}
+
+export function isDeniedInputKey(
+  key: string,
+  patterns: string[] = DEFAULT_DENY_PATTERNS,
+): boolean {
+  const normalized = normalizeDenyKey(key);
+  if (CORE_INPUT_KEY_SET.has(normalized) || CORE_INPUT_KEY_SET.has(key)) {
+    return false;
+  }
+  const lower = normalized.toLowerCase();
+  const tokens = lower.split("_").filter(Boolean);
+  return patterns.some((pattern) => {
+    const p = pattern.toLowerCase();
+    return tokens.includes(p) || lower.endsWith(p);
+  });
+}
+
+export function applyInputDenyList(
+  input: Record<string, unknown>,
+  patterns: string[] = DEFAULT_DENY_PATTERNS,
+): { input: Record<string, unknown>; droppedKeys: string[] } {
+  const droppedKeys: string[] = [];
+  const kept: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(input)) {
+    if (isDeniedInputKey(key, patterns)) {
+      droppedKeys.push(key);
+    } else {
+      kept[key] = value;
+    }
+  }
+  droppedKeys.sort();
+  return { input: kept, droppedKeys };
+}
+
+export type BuiltDecisionInput = {
+  input: Record<string, unknown>;
+  droppedKeys: string[];
+};
+
 export function buildDecisionInput(fields: {
   eventType: string;
   loanStatus: string;
@@ -182,7 +236,7 @@ export function buildDecisionInput(fields: {
   assistanceChannel: string;
   surveyLocationType: string;
   extraJson: unknown;
-}): Record<string, unknown> {
+}): BuiltDecisionInput {
   const extra = flattenPayload(fields.extraJson);
   const named: Record<string, unknown> = {};
   if (fields.eventType !== "") named.event_type = fields.eventType;
@@ -190,8 +244,8 @@ export function buildDecisionInput(fields: {
   if (fields.taskType !== "") named.task_type = fields.taskType;
   if (fields.assistanceChannel !== "") named.assistance_channel = fields.assistanceChannel;
   if (fields.surveyLocationType !== "") named.survey_location_type = fields.surveyLocationType;
-  const input = { ...extra, ...named };
-  delete input.current_status;
-  delete input.currentStatus;
-  return input;
+  const merged = { ...extra, ...named };
+  delete merged.current_status;
+  delete merged.currentStatus;
+  return applyInputDenyList(merged);
 }

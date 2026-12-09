@@ -16,7 +16,7 @@
     {
       "id": "f1c0a7de-4b0a-4f35-9a71-5b1b9d1c0001",
       "type": "decisionTableNode",
-      "name": "LORA status mapping (SUBMIT_SURVEY is an open scope question, see R07)",
+      "name": "LORA status mapping",
       "position": {
         "x": 495,
         "y": 230
@@ -75,11 +75,6 @@
             "id": "o-rule_version",
             "name": "rule_version",
             "field": "rule_version"
-          },
-          {
-            "id": "o-survey_type",
-            "name": "survey_type",
-            "field": "survey_type"
           }
         ],
         "rules": [
@@ -95,12 +90,11 @@
             "o-rule_id": "\"R01\"",
             "o-reason": "\"NEW_NO_STATUS_CHANGE\"",
             "o-skip_when_current_in": "",
-            "o-rule_version": "\"2026-12-09-poc\"",
-            "o-survey_type": ""
+            "o-rule_version": "\"2026-12-09-poc\""
           },
           {
             "_id": "R02",
-            "_description": "assistance_channel_changed with SELF_SERVICE, ONLINE or BRANCH sets VERIFIED. Late list is a PoC extension, not in the agreed notes. Page case 2 / CSV row 2.",
+            "_description": "assistance_channel_changed with SELF_SERVICE, ONLINE or BRANCH sets VERIFIED. Skip list kept (Christian, 2026-12-09). Page case 2 / CSV row 2.",
             "i-event_type": "\"CHANNEL_CHANGED\"",
             "i-loan_status": "",
             "i-task_type": "",
@@ -110,8 +104,7 @@
             "o-rule_id": "\"R02\"",
             "o-reason": "",
             "o-skip_when_current_in": "[\"USER_CONFIRMED\",\"SURVEY\",\"APPROVAL_IN_PROGRESS\",\"APPROVED\",\"DONE_GO_LIVE\",\"DISBURSED\",\"CANCEL\",\"REJECTED\",\"LEAD_EXPIRED\"]",
-            "o-rule_version": "\"2026-12-09-poc\"",
-            "o-survey_type": ""
+            "o-rule_version": "\"2026-12-09-poc\""
           },
           {
             "_id": "R03",
@@ -125,8 +118,7 @@
             "o-rule_id": "\"R03\"",
             "o-reason": "\"TASK_ID_STORED_ONLY\"",
             "o-skip_when_current_in": "",
-            "o-rule_version": "\"2026-12-09-poc\"",
-            "o-survey_type": ""
+            "o-rule_version": "\"2026-12-09-poc\""
           },
           {
             "_id": "R03B",
@@ -140,8 +132,7 @@
             "o-rule_id": "\"R03B\"",
             "o-reason": "\"TASK_TYPE_IGNORED\"",
             "o-skip_when_current_in": "",
-            "o-rule_version": "\"2026-12-09-poc\"",
-            "o-survey_type": ""
+            "o-rule_version": "\"2026-12-09-poc\""
           },
           {
             "_id": "R04",
@@ -155,12 +146,11 @@
             "o-rule_id": "\"R04\"",
             "o-reason": "",
             "o-skip_when_current_in": "[\"SURVEY\",\"APPROVAL_IN_PROGRESS\",\"APPROVED\",\"DONE_GO_LIVE\",\"DISBURSED\",\"CANCEL\",\"REJECTED\",\"LEAD_EXPIRED\"]",
-            "o-rule_version": "\"2026-12-09-poc\"",
-            "o-survey_type": ""
+            "o-rule_version": "\"2026-12-09-poc\""
           },
           {
             "_id": "R05A",
-            "_description": "pre_qualified with survey_location_type branch: SURVEY, survey_type WALKIN. Page case 5 / CSV row 5.",
+            "_description": "pre_qualified with survey_location_type branch: SURVEY. Page case 5 / CSV row 5.",
             "i-event_type": "\"STATUS_CHANGED\"",
             "i-loan_status": "\"pre_qualified\"",
             "i-task_type": "",
@@ -170,12 +160,11 @@
             "o-rule_id": "\"R05A\"",
             "o-reason": "",
             "o-skip_when_current_in": "",
-            "o-rule_version": "\"2026-12-09-poc\"",
-            "o-survey_type": "\"WALKIN\""
+            "o-rule_version": "\"2026-12-09-poc\""
           },
           {
             "_id": "R05B",
-            "_description": "pre_qualified with survey_location_type home: SURVEY, survey_type SURVEY.",
+            "_description": "pre_qualified with survey_location_type home: SURVEY.",
             "i-event_type": "\"STATUS_CHANGED\"",
             "i-loan_status": "\"pre_qualified\"",
             "i-task_type": "",
@@ -185,12 +174,11 @@
             "o-rule_id": "\"R05B\"",
             "o-reason": "",
             "o-skip_when_current_in": "",
-            "o-rule_version": "\"2026-12-09-poc\"",
-            "o-survey_type": "\"SURVEY\""
+            "o-rule_version": "\"2026-12-09-poc\""
           },
           {
             "_id": "R05C",
-            "_description": "pre_qualified with survey_location_type virtual: SURVEY, survey_type VIRTUAL (new onboarding enum value).",
+            "_description": "pre_qualified with survey_location_type virtual: SURVEY (new onboarding enum value).",
             "i-event_type": "\"STATUS_CHANGED\"",
             "i-loan_status": "\"pre_qualified\"",
             "i-task_type": "",
@@ -200,8 +188,7 @@
             "o-rule_id": "\"R05C\"",
             "o-reason": "",
             "o-skip_when_current_in": "",
-            "o-rule_version": "\"2026-12-09-poc\"",
-            "o-survey_type": "\"VIRTUAL\""
+            "o-rule_version": "\"2026-12-09-poc\""
           },
           {
             "_id": "R05",
@@ -215,23 +202,21 @@
             "o-rule_id": "\"R05\"",
             "o-reason": "",
             "o-skip_when_current_in": "",
-            "o-rule_version": "\"2026-12-09-poc\"",
-            "o-survey_type": ""
+            "o-rule_version": "\"2026-12-09-poc\""
           },
           {
             "_id": "R06",
-            "_description": "task.assigned with SURVEY, 4W_VIRTUAL_SURVEY, 4W_BRANCH_SURVEY or 4W_HOME_SURVEY: SURVEY. Page case 6 / CSV row 6.",
+            "_description": "task.assigned with SURVEY, 4W_VIRTUAL_SURVEY, 4W_BRANCH_SURVEY, 4W_HOME_SURVEY or NDF4W_SURVEY: SURVEY. Page case 6 / CSV row 6.",
             "i-event_type": "\"TASK_ASSIGNED\"",
             "i-loan_status": "",
-            "i-task_type": "\"SURVEY\",\"4W_VIRTUAL_SURVEY\",\"4W_BRANCH_SURVEY\",\"4W_HOME_SURVEY\"",
+            "i-task_type": "\"SURVEY\",\"4W_VIRTUAL_SURVEY\",\"4W_BRANCH_SURVEY\",\"4W_HOME_SURVEY\",\"NDF4W_SURVEY\"",
             "i-assistance_channel": "",
             "i-survey_location_type": "",
             "o-target_status": "\"SURVEY\"",
             "o-rule_id": "\"R06\"",
             "o-reason": "",
             "o-skip_when_current_in": "",
-            "o-rule_version": "\"2026-12-09-poc\"",
-            "o-survey_type": ""
+            "o-rule_version": "\"2026-12-09-poc\""
           },
           {
             "_id": "R06B",
@@ -245,12 +230,11 @@
             "o-rule_id": "\"R06B\"",
             "o-reason": "\"TASK_TYPE_IGNORED\"",
             "o-skip_when_current_in": "",
-            "o-rule_version": "\"2026-12-09-poc\"",
-            "o-survey_type": ""
+            "o-rule_version": "\"2026-12-09-poc\""
           },
           {
             "_id": "R07",
-            "_description": "pre_approved: APPROVAL_IN_PROGRESS. OPEN SCOPE QUESTION: SUBMIT_SURVEY (Page case 13) has no event of its own; Arie CSV row 10 merges it into pre_approved while the Page keeps it out of scope. Not decided. Page case 14 / CSV row 10.",
+            "_description": "pre_approved: APPROVAL_IN_PROGRESS. SUBMIT_SURVEY is out of scope (Christian, 2026-12-09). Page case 14 / CSV row 10.",
             "i-event_type": "\"STATUS_CHANGED\"",
             "i-loan_status": "\"pre_approved\"",
             "i-task_type": "",
@@ -260,8 +244,7 @@
             "o-rule_id": "\"R07\"",
             "o-reason": "",
             "o-skip_when_current_in": "",
-            "o-rule_version": "\"2026-12-09-poc\"",
-            "o-survey_type": ""
+            "o-rule_version": "\"2026-12-09-poc\""
           },
           {
             "_id": "R08",
@@ -275,8 +258,7 @@
             "o-rule_id": "\"R08\"",
             "o-reason": "",
             "o-skip_when_current_in": "",
-            "o-rule_version": "\"2026-12-09-poc\"",
-            "o-survey_type": ""
+            "o-rule_version": "\"2026-12-09-poc\""
           },
           {
             "_id": "R09",
@@ -290,8 +272,7 @@
             "o-rule_id": "\"R09\"",
             "o-reason": "",
             "o-skip_when_current_in": "",
-            "o-rule_version": "\"2026-12-09-poc\"",
-            "o-survey_type": ""
+            "o-rule_version": "\"2026-12-09-poc\""
           },
           {
             "_id": "R10",
@@ -305,8 +286,7 @@
             "o-rule_id": "\"R10\"",
             "o-reason": "",
             "o-skip_when_current_in": "",
-            "o-rule_version": "\"2026-12-09-poc\"",
-            "o-survey_type": ""
+            "o-rule_version": "\"2026-12-09-poc\""
           },
           {
             "_id": "R11",
@@ -320,8 +300,7 @@
             "o-rule_id": "\"R11\"",
             "o-reason": "",
             "o-skip_when_current_in": "",
-            "o-rule_version": "\"2026-12-09-poc\"",
-            "o-survey_type": ""
+            "o-rule_version": "\"2026-12-09-poc\""
           },
           {
             "_id": "R12",
@@ -335,8 +314,7 @@
             "o-rule_id": "\"R12\"",
             "o-reason": "",
             "o-skip_when_current_in": "",
-            "o-rule_version": "\"2026-12-09-poc\"",
-            "o-survey_type": ""
+            "o-rule_version": "\"2026-12-09-poc\""
           },
           {
             "_id": "R13",
@@ -350,8 +328,7 @@
             "o-rule_id": "\"R13\"",
             "o-reason": "",
             "o-skip_when_current_in": "",
-            "o-rule_version": "\"2026-12-09-poc\"",
-            "o-survey_type": ""
+            "o-rule_version": "\"2026-12-09-poc\""
           },
           {
             "_id": "R14",
@@ -365,8 +342,7 @@
             "o-rule_id": "\"R14\"",
             "o-reason": "\"NEGO_REQUEST_NOT_A_STATUS_EVENT\"",
             "o-skip_when_current_in": "",
-            "o-rule_version": "\"2026-12-09-poc\"",
-            "o-survey_type": ""
+            "o-rule_version": "\"2026-12-09-poc\""
           },
           {
             "_id": "R15",
@@ -380,8 +356,7 @@
             "o-rule_id": "\"R15\"",
             "o-reason": "\"CANCELLATION_REQUEST_NOT_A_STATUS_EVENT\"",
             "o-skip_when_current_in": "",
-            "o-rule_version": "\"2026-12-09-poc\"",
-            "o-survey_type": ""
+            "o-rule_version": "\"2026-12-09-poc\""
           },
           {
             "_id": "R99",
@@ -395,8 +370,7 @@
             "o-rule_id": "\"R99\"",
             "o-reason": "\"NO_RULE\"",
             "o-skip_when_current_in": "",
-            "o-rule_version": "\"2026-12-09-poc\"",
-            "o-survey_type": ""
+            "o-rule_version": "\"2026-12-09-poc\""
           }
         ],
         "passThrough": false,

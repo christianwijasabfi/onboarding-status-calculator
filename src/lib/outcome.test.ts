@@ -71,13 +71,13 @@ describe("buildDecisionInput", () => {
         other: 1,
       },
     });
-    expect(input).toEqual({
+    expect(input.input).toEqual({
       other: 1,
       event_type: "STATUS_CHANGED",
       loan_status: "approved",
       assistance_channel: "BRANCH",
     });
-    expect("task_type" in input).toBe(false);
+    expect("task_type" in input.input).toBe(false);
   });
 
   it("flattens nested extra keys and drops arrays", () => {
@@ -93,9 +93,41 @@ describe("buildDecisionInput", () => {
         list: [1, 2],
       },
     });
-    expect(input.ignored_key).toBe("x");
-    expect(input.nested_inner).toBe(1);
-    expect("list" in input).toBe(false);
+    expect(input.input.ignored_key).toBe("x");
+    expect(input.input.nested_inner).toBe(1);
+    expect("list" in input.input).toBe(false);
+  });
+
+  it("drops deny-list keys after flatten, but never core keys", () => {
+    const built = buildDecisionInput({
+      eventType: "STATUS_CHANGED",
+      loanStatus: "new",
+      taskType: "",
+      assistanceChannel: "",
+      surveyLocationType: "",
+      extraJson: {
+        "$.customer.email": "a@b.c",
+        customer_contact_mobile_number: "0800",
+        full_name: "Ada",
+        nik: "123",
+        home_address: "x",
+        phone: "1",
+        task_id: "keep-me",
+      },
+    });
+    expect(built.input.task_id).toBe("keep-me");
+    expect(built.input.event_type).toBe("STATUS_CHANGED");
+    expect(built.droppedKeys.sort()).toEqual(
+      [
+        "$.customer.email",
+        "customer_contact_mobile_number",
+        "full_name",
+        "home_address",
+        "nik",
+        "phone",
+      ].sort(),
+    );
+    expect("nik" in built.input).toBe(false);
   });
 });
 

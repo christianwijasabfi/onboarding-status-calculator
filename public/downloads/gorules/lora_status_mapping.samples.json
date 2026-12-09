@@ -213,7 +213,6 @@
       "expected_output": {
         "rule_id": "R05A",
         "rule_version": "2026-12-09-poc",
-        "survey_type": "WALKIN",
         "target_status": "SURVEY"
       }
     },
@@ -232,7 +231,6 @@
       "expected_output": {
         "rule_id": "R05A",
         "rule_version": "2026-12-09-poc",
-        "survey_type": "WALKIN",
         "target_status": "SURVEY"
       }
     },
@@ -246,7 +244,6 @@
       "expected_output": {
         "rule_id": "R05B",
         "rule_version": "2026-12-09-poc",
-        "survey_type": "SURVEY",
         "target_status": "SURVEY"
       }
     },
@@ -260,7 +257,6 @@
       "expected_output": {
         "rule_id": "R05C",
         "rule_version": "2026-12-09-poc",
-        "survey_type": "VIRTUAL",
         "target_status": "SURVEY"
       }
     },
@@ -321,6 +317,18 @@
         "task_status": "ASSIGNED",
         "assignee_branch": 123,
         "document_id": "1c9d-form-0003"
+      },
+      "expected_output": {
+        "rule_id": "R06",
+        "rule_version": "2026-12-09-poc",
+        "target_status": "SURVEY"
+      }
+    },
+    {
+      "rule_id": "R06",
+      "input": {
+        "event_type": "TASK_ASSIGNED",
+        "task_type": "NDF4W_SURVEY"
       },
       "expected_output": {
         "rule_id": "R06",

@@ -59,7 +59,7 @@ describe("bundled batch files vs zen-engine", () => {
   it("example batch matches expected outcomes", async () => {
     const cases = parseBatchText(JSON.stringify(exampleBatch));
     for (const row of cases) {
-      const input = buildDecisionInput({
+      const built = buildDecisionInput({
         eventType: row.eventType,
         loanStatus: row.loanStatus,
         taskType: row.taskType,
@@ -67,7 +67,7 @@ describe("bundled batch files vs zen-engine", () => {
         surveyLocationType: row.surveyLocationType,
         extraJson: row.extraJson,
       });
-      const raw = await evaluateJdm(exampleDecision, input);
+      const raw = await evaluateJdm(exampleDecision, built.input);
       const outcome = resolveOutcome({
         currentStatus: row.currentStatus,
         rawOutput: raw,
@@ -79,7 +79,7 @@ describe("bundled batch files vs zen-engine", () => {
 
   it("parses the PoC CSV including empty expected_target_status", () => {
     const cases = parseBatchText(readFileSync(csvPath, "utf8"));
-    expect(cases).toHaveLength(152);
+    expect(cases).toHaveLength(154);
     expect(cases[0].eventType).toBe("CHANNEL_CHANGED");
     expect(cases[0].assistanceChannel).toBe("ONLINE");
     expect(cases[0].expectedStatus).toBe("VERIFIED");
@@ -94,7 +94,7 @@ describe("bundled batch files vs zen-engine", () => {
     const cases = parseBatchText(readFileSync(csvPath, "utf8"));
     const mismatches: string[] = [];
     for (const row of cases) {
-      const input = buildDecisionInput({
+      const built = buildDecisionInput({
         eventType: row.eventType,
         loanStatus: row.loanStatus,
         taskType: row.taskType,
@@ -102,7 +102,7 @@ describe("bundled batch files vs zen-engine", () => {
         surveyLocationType: row.surveyLocationType,
         extraJson: row.extraJson,
       });
-      const raw = await evaluateJdm(jdm, input);
+      const raw = await evaluateJdm(jdm, built.input);
       const outcome = resolveOutcome({
         currentStatus: row.currentStatus,
         rawOutput: raw,

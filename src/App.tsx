@@ -118,7 +118,7 @@ export function App() {
     setRunning(true);
     setRunError(null);
     try {
-      const raw = await evaluateJdm(decision.jdm, decisionInput);
+      const raw = await evaluateJdm(decision.jdm, decisionInput.input);
       setRawOutput(raw);
       setOutcome(
         resolveOutcome({
@@ -154,7 +154,7 @@ export function App() {
       const results = [];
       for (const row of cases) {
         try {
-          const input = buildDecisionInput({
+          const built = buildDecisionInput({
             eventType: row.eventType,
             loanStatus: row.loanStatus,
             taskType: row.taskType,
@@ -162,7 +162,7 @@ export function App() {
             surveyLocationType: row.surveyLocationType,
             extraJson: row.extraJson,
           });
-          const raw = await evaluateJdm(decision.jdm, input);
+          const raw = await evaluateJdm(decision.jdm, built.input);
           const actual = resolveOutcome({
             currentStatus: row.currentStatus,
             rawOutput: raw,
@@ -376,14 +376,22 @@ export function App() {
           </div>
         </div>
         <label htmlFor="extra" style={{ marginTop: 12 }}>
-          Extra LORA payload JSON (merged into the decision input; current status is never sent)
+          Extra LORA payload JSON (flattened, then deny-list applied; current status is never sent)
         </label>
         <textarea id="extra" value={extraText} onChange={(e) => setExtraText(e.target.value)} />
         {extraJson === null ? (
           <div className="banner error">Extra JSON is not valid JSON.</div>
         ) : null}
         <h2 style={{ marginTop: 16 }}>Decision input</h2>
-        <pre>{JSON.stringify(decisionInput, null, 2)}</pre>
+        <pre>{JSON.stringify(decisionInput?.input ?? null, null, 2)}</pre>
+        {decisionInput?.droppedKeys.length ? (
+          <p className="banner warn">
+            Dropped by deny-list (not sent to GoRules):{" "}
+            <code>{decisionInput.droppedKeys.join(", ")}</code>
+          </p>
+        ) : (
+          <p className="muted">No deny-list keys dropped.</p>
+        )}
         <p className="muted">
           Allowed from <code>{currentStatus}</code>:{" "}
           {allowed.length ? allowed.join(", ") : "(none)"}

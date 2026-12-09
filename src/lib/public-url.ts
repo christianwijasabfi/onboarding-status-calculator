@@ -14,5 +14,5 @@ export const GORULES_DOWNLOADS = {
 };
 
 export const POC_RULE_VERSION = "2026-12-09-poc";
-export const POC_CASE_COUNT = 152;
-export const POC_SAMPLE_COUNT = 41;
+export const POC_CASE_COUNT = 154;
+export const POC_SAMPLE_COUNT = 42;

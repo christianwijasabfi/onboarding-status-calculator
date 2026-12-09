@@ -72,9 +72,9 @@ console.log("BAE-4784 SKIPPED_BY_GUARD ok");
 await page.getByRole("button", { name: "Run bundled PoC CSV" }).click();
 await page.waitForFunction(() => {
   const p = [...document.querySelectorAll("p")].find((el) => el.textContent.includes("passed"));
-  return p && /152 \/ 152 passed/.test(p.textContent ?? "");
+  return p && /154 \/ 154 passed/.test(p.textContent ?? "");
 }, undefined, { timeout: 120000 });
-console.log("PoC batch 152/152 passed");
+console.log("PoC batch 154/154 passed");
 
 const realErrors = errors.filter((item) => !item.includes("favicon"));
 if (realErrors.length) {

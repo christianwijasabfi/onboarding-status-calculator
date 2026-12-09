@@ -92,6 +92,16 @@ export function HowToUse() {
               Add extra scalar payload keys in the extra JSON box. Nested keys are flattened to
               the full path joined with <code>_</code>. Arrays are dropped.
             </li>
+            <li>
+              Before evaluation, keys matching the onboarding deny-list are dropped. Default
+              patterns: <code>name</code>, <code>phone</code>, <code>mobile</code>,{" "}
+              <code>nik</code>, <code>email</code>, <code>address</code>. A key is dropped if,
+              after stripping a leading <code>$.</code> and lowercasing, a pattern is one of
+              its <code>_</code> tokens or the key ends with that pattern. Core keys (
+              <code>event_type</code>, <code>loan_status</code>, <code>task_type</code>,{" "}
+              <code>assistance_channel</code>, <code>survey_location_type</code>) are never
+              dropped. Dropped keys are listed in the result.
+            </li>
             <li>Pick the current onboarding status. It is not sent to GoRules.</li>
             <li>
               Click <strong>Run decision</strong>. Read the outcome,{" "}
