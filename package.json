@@ -1,0 +1,32 @@
+{
+  "name": "onboarding-status-calculator",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Client-side testing tool: GoRules JDM + bravo-onboarding-service ApplicationFormSM",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --host 0.0.0.0 --port 4173",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "dependencies": {
+    "@gorules/zen-engine": "2.1.12",
+    "@gorules/zen-engine-wasm32-wasip1": "^2.1.12",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "overrides": {
+    "@emnapi/core": "2.0.0-alpha.6",
+    "@emnapi/runtime": "2.0.0-alpha.6"
+  },
+  "devDependencies": {
+    "@types/react": "^18.3.18",
+    "@types/react-dom": "^18.3.5",
+    "@vitejs/plugin-react": "^4.3.4",
+    "typescript": "^5.7.2",
+    "vite": "^6.0.6",
+    "vitest": "^2.1.8"
+  }
+}

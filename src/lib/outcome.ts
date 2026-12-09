@@ -1,0 +1,152 @@
+import type { ApplicationFormSM } from "../sm/application-form-sm";
+import { isApplicationStatus, type ApplicationStatus } from "../sm/statuses";
+
+export const DEFAULT_STATUS_FIELD = "target_status";
+
+export type OutcomeKind =
+  | "APPLIED"
+  | "BLOCKED_BY_STATE_MACHINE"
+  | "NO_CHANGE"
+  | "NO_SUGGESTION"
+  | "SKIPPED_BY_GUARD";
+
+export type DecisionFields = {
+  suggestedStatus: string | null;
+  ruleId: unknown;
+  reason: unknown;
+  ruleVersion: unknown;
+  skipWhenCurrentIn: string[];
+};
+
+export type ResolveResult = {
+  kind: OutcomeKind;
+  currentStatus: ApplicationStatus;
+  suggestedStatus: string | null;
+  fromTo?: { from: ApplicationStatus; to: string };
+  allowedFromCurrent: ApplicationStatus[];
+  fields: DecisionFields;
+};
+
+export function readResultObject(raw: unknown): Record<string, unknown> {
+  if (!raw || typeof raw !== "object") return {};
+  const obj = raw as Record<string, unknown>;
+  if (obj.result && typeof obj.result === "object" && !Array.isArray(obj.result)) {
+    return obj.result as Record<string, unknown>;
+  }
+  return obj;
+}
+
+function asStatusString(value: unknown): string | null {
+  if (value === null || value === undefined || value === "") return null;
+  if (typeof value === "string") {
+    const trimmed = value.trim();
+    return trimmed === "" || trimmed === "null" ? null : trimmed;
+  }
+  if (typeof value === "number" || typeof value === "boolean") return String(value);
+  return null;
+}
+
+function asStringList(value: unknown): string[] {
+  if (value === null || value === undefined || value === "") return [];
+  if (Array.isArray(value)) {
+    return value.map((item) => String(item)).filter(Boolean);
+  }
+  if (typeof value === "string") {
+    const trimmed = value.trim();
+    if (!trimmed || trimmed === "null") return [];
+    try {
+      const parsed = JSON.parse(trimmed) as unknown;
+      if (Array.isArray(parsed)) return parsed.map((item) => String(item));
+    } catch {
+      return trimmed
+        .split(",")
+        .map((part) => part.trim().replace(/^["']|["']$/g, ""))
+        .filter(Boolean);
+    }
+  }
+  return [];
+}
+
+export function extractDecisionFields(
+  raw: unknown,
+  statusField: string = DEFAULT_STATUS_FIELD,
+): DecisionFields {
+  const result = readResultObject(raw);
+  return {
+    suggestedStatus: asStatusString(result[statusField]),
+    ruleId: result.rule_id ?? null,
+    reason: result.reason ?? null,
+    ruleVersion: result.rule_version ?? null,
+    skipWhenCurrentIn: asStringList(result.skip_when_current_in),
+  };
+}
+
+export function resolveOutcome(options: {
+  currentStatus: ApplicationStatus;
+  rawOutput: unknown;
+  statusField?: string;
+  sm: ApplicationFormSM;
+}): ResolveResult {
+  const statusField = options.statusField ?? DEFAULT_STATUS_FIELD;
+  const fields = extractDecisionFields(options.rawOutput, statusField);
+  const allowedFromCurrent = options.sm.allowedTargets(options.currentStatus);
+  const base = {
+    currentStatus: options.currentStatus,
+    suggestedStatus: fields.suggestedStatus,
+    allowedFromCurrent,
+    fields,
+  };
+
+  if (!fields.suggestedStatus) {
+    return { ...base, kind: "NO_SUGGESTION" };
+  }
+
+  if (fields.skipWhenCurrentIn.includes(options.currentStatus)) {
+    return {
+      ...base,
+      kind: "SKIPPED_BY_GUARD",
+      fromTo: { from: options.currentStatus, to: fields.suggestedStatus },
+    };
+  }
+
+  if (fields.suggestedStatus === options.currentStatus) {
+    return { ...base, kind: "NO_CHANGE" };
+  }
+
+  if (
+    isApplicationStatus(fields.suggestedStatus) &&
+    options.sm.canTransition(options.currentStatus, fields.suggestedStatus)
+  ) {
+    return { ...base, kind: "APPLIED" };
+  }
+
+  return {
+    ...base,
+    kind: "BLOCKED_BY_STATE_MACHINE",
+    fromTo: { from: options.currentStatus, to: fields.suggestedStatus },
+  };
+}
+
+export function buildDecisionInput(fields: {
+  eventType: string;
+  loanStatus: string;
+  taskType: string;
+  assistanceChannel: string;
+  surveyLocationType: string;
+  extraJson: unknown;
+}): Record<string, unknown> {
+  const extra =
+    fields.extraJson && typeof fields.extraJson === "object" && !Array.isArray(fields.extraJson)
+      ? { ...(fields.extraJson as Record<string, unknown>) }
+      : {};
+  const named: Record<string, unknown> = {};
+  if (fields.eventType !== "") named.event_type = fields.eventType;
+  if (fields.loanStatus !== "") named.loan_status = fields.loanStatus;
+  if (fields.taskType !== "") named.task_type = fields.taskType;
+  if (fields.assistanceChannel !== "") named.assistance_channel = fields.assistanceChannel;
+  if (fields.surveyLocationType !== "") named.survey_location_type = fields.surveyLocationType;
+  const input = { ...extra, ...named };
+  delete input.current_status;
+  delete input.currentStatus;
+  return input;
+}

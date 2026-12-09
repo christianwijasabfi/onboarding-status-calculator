@@ -1,0 +1,482 @@
+import { useMemo, useState } from "react";
+import bae4784Batch from "./samples/bae-4784-batch.json";
+import bae4784Decision from "./samples/bae-4784-draft-mapping.json";
+import exampleBatch from "./samples/example-batch.json";
+import exampleDecision from "./samples/example-decision.json";
+import { parseBatchText, type BatchCase } from "./lib/batch";
+import {
+  buildDecisionInput,
+  DEFAULT_STATUS_FIELD,
+  resolveOutcome,
+  type ResolveResult,
+} from "./lib/outcome";
+import { evaluateJdm, parseJdmJson, type JdmDocument } from "./lib/zen-engine";
+import { createProductionStateMachine } from "./sm/application-form-sm";
+import { APPLICATION_STATUSES, type ApplicationStatus } from "./sm/statuses";
+
+const EVENT_SUGGESTIONS = [
+  "STATUS_CHANGED",
+  "CHANNEL_CHANGED",
+  "SUBMISSION_DATE_CHANGED",
+  "TASK_CREATED",
+  "TASK_ASSIGNED",
+  "NEGO_REQUEST",
+  "status_changed",
+  "assistance_channel_changed",
+  "submission_date_changed",
+  "task.created",
+  "task.assigned",
+];
+
+const LOAN_STATUS_SUGGESTIONS = [
+  "new",
+  "pre_qualified",
+  "pre_approved",
+  "approved",
+  "rejected",
+  "canceled",
+  "live",
+  "disbursed",
+  "expired",
+];
+
+const sm = createProductionStateMachine();
+
+type LoadedDecision = {
+  name: string;
+  jdm: JdmDocument;
+  text: string;
+};
+
+export function App() {
+  const [decision, setDecision] = useState<LoadedDecision | null>(null);
+  const [decisionError, setDecisionError] = useState<string | null>(null);
+  const [paste, setPaste] = useState("");
+  const [statusField, setStatusField] = useState(DEFAULT_STATUS_FIELD);
+  const [eventType, setEventType] = useState("status_changed");
+  const [loanStatus, setLoanStatus] = useState("approved");
+  const [taskType, setTaskType] = useState("");
+  const [assistanceChannel, setAssistanceChannel] = useState("");
+  const [surveyLocationType, setSurveyLocationType] = useState("");
+  const [extraText, setExtraText] = useState("{}");
+  const [currentStatus, setCurrentStatus] = useState<ApplicationStatus>("SURVEY");
+  const [rawOutput, setRawOutput] = useState<unknown>(null);
+  const [outcome, setOutcome] = useState<ResolveResult | null>(null);
+  const [runError, setRunError] = useState<string | null>(null);
+  const [running, setRunning] = useState(false);
+  const [batchText, setBatchText] = useState("");
+  const [batchRows, setBatchRows] = useState<
+    Array<{ row: BatchCase; pass: boolean; actual: ResolveResult | null; error?: string }>
+  >([]);
+  const [batchError, setBatchError] = useState<string | null>(null);
+
+  const extraJson = useMemo(() => {
+    try {
+      return extraText.trim() ? (JSON.parse(extraText) as unknown) : {};
+    } catch {
+      return null;
+    }
+  }, [extraText]);
+
+  const decisionInput = extraJson === null
+    ? null
+    : buildDecisionInput({
+        eventType,
+        loanStatus,
+        taskType,
+        assistanceChannel,
+        surveyLocationType,
+        extraJson,
+      });
+
+  function loadJdm(name: string, text: string) {
+    try {
+      const jdm = parseJdmJson(text);
+      setDecision({ name, jdm, text });
+      setDecisionError(null);
+      setRawOutput(null);
+      setOutcome(null);
+    } catch (error) {
+      setDecision(null);
+      setDecisionError(error instanceof Error ? error.message : String(error));
+    }
+  }
+
+  async function onUpload(file: File | undefined) {
+    if (!file) return;
+    loadJdm(file.name, await file.text());
+  }
+
+  async function runOnce() {
+    if (!decision || !decisionInput) return;
+    setRunning(true);
+    setRunError(null);
+    try {
+      const raw = await evaluateJdm(decision.jdm, decisionInput);
+      setRawOutput(raw);
+      setOutcome(
+        resolveOutcome({
+          currentStatus,
+          rawOutput: raw,
+          statusField,
+          sm,
+        }),
+      );
+    } catch (error) {
+      setRawOutput(null);
+      setOutcome(null);
+      setRunError(error instanceof Error ? error.message : String(error));
+    } finally {
+      setRunning(false);
+    }
+  }
+
+  async function runBatch(source: string) {
+    if (!decision) {
+      setBatchError("Load a decision file first.");
+      return;
+    }
+    setBatchError(null);
+    try {
+      const cases = parseBatchText(source);
+      const results = [];
+      for (const row of cases) {
+        try {
+          const input = buildDecisionInput({
+            eventType: row.eventType,
+            loanStatus: row.loanStatus,
+            taskType: row.taskType,
+            assistanceChannel: row.assistanceChannel,
+            surveyLocationType: row.surveyLocationType,
+            extraJson: row.extraJson,
+          });
+          const raw = await evaluateJdm(decision.jdm, input);
+          const actual = resolveOutcome({
+            currentStatus: row.currentStatus,
+            rawOutput: raw,
+            statusField,
+            sm,
+          });
+          const pass =
+            (row.expectedOutcome === undefined || actual.kind === row.expectedOutcome) &&
+            (row.expectedStatus === undefined || actual.suggestedStatus === row.expectedStatus);
+          results.push({ row, pass, actual });
+        } catch (error) {
+          results.push({
+            row,
+            pass: false,
+            actual: null,
+            error: error instanceof Error ? error.message : String(error),
+          });
+        }
+      }
+      setBatchRows(results);
+    } catch (error) {
+      setBatchRows([]);
+      setBatchError(error instanceof Error ? error.message : String(error));
+    }
+  }
+
+  const allowed = sm.allowedTargets(currentStatus);
+
+  return (
+    <main>
+      <h1>Onboarding status calculator</h1>
+      <p className="lede">
+        Client-side test harness: a GoRules JDM suggests <code>target_status</code>, then
+        ApplicationFormSM decides whether onboarding would save it. Nothing is persisted. Sample
+        rules are example or draft data, not published BFI production rules.
+      </p>
+
+      <section className="card">
+        <h2>1. Decision file (JDM JSON)</h2>
+        <p className="muted">
+          Kept in browser memory only. Evaluated with official <code>@gorules/zen-engine@2.1.12</code>{" "}
+          (WASM in the browser).
+        </p>
+        <div className="row">
+          <button
+            type="button"
+            className="secondary"
+            onClick={() => {
+              const text = JSON.stringify(exampleDecision, null, 2);
+              setPaste(text);
+              loadJdm("Example decision table (not BFI rules)", text);
+            }}
+          >
+            Load example decision table
+          </button>
+          <button
+            type="button"
+            className="secondary"
+            onClick={() => {
+              const text = JSON.stringify(bae4784Decision, null, 2);
+              setPaste(text);
+              loadJdm("BAE-4784 draft mapping (proposal)", text);
+            }}
+          >
+            Load BAE-4784 draft mapping (proposal)
+          </button>
+        </div>
+        <div className="grid" style={{ marginTop: 12 }}>
+          <div>
+            <label htmlFor="jdm-file">Upload JDM JSON</label>
+            <input
+              id="jdm-file"
+              type="file"
+              accept="application/json,.json"
+              onChange={(e) => void onUpload(e.target.files?.[0])}
+            />
+          </div>
+          <div>
+            <label htmlFor="status-field">Suggested-status output field</label>
+            <input
+              id="status-field"
+              value={statusField}
+              onChange={(e) => setStatusField(e.target.value || DEFAULT_STATUS_FIELD)}
+            />
+          </div>
+        </div>
+        <label htmlFor="jdm-paste" style={{ marginTop: 12 }}>
+          Or paste JDM JSON
+        </label>
+        <textarea
+          id="jdm-paste"
+          value={paste}
+          onChange={(e) => setPaste(e.target.value)}
+          spellCheck={false}
+        />
+        <div className="row">
+          <button type="button" onClick={() => loadJdm("pasted.json", paste)}>
+            Use pasted JSON
+          </button>
+        </div>
+        {decisionError ? <div className="banner error">{decisionError}</div> : null}
+        {decision ? (
+          <p className="muted">
+            Loaded: <strong>{decision.name}</strong> ({decision.jdm.nodes?.length ?? 0} nodes)
+          </p>
+        ) : (
+          <p className="muted">No decision loaded yet.</p>
+        )}
+      </section>
+
+      <section className="card">
+        <h2>2. One LORA event</h2>
+        <div className="grid">
+          <div>
+            <label htmlFor="event-type">Event type</label>
+            <input
+              id="event-type"
+              list="event-suggestions"
+              value={eventType}
+              onChange={(e) => setEventType(e.target.value)}
+            />
+            <datalist id="event-suggestions">
+              {EVENT_SUGGESTIONS.map((item) => (
+                <option key={item} value={item} />
+              ))}
+            </datalist>
+          </div>
+          <div>
+            <label htmlFor="loan-status">LORA loan status</label>
+            <input
+              id="loan-status"
+              list="loan-suggestions"
+              value={loanStatus}
+              onChange={(e) => setLoanStatus(e.target.value)}
+            />
+            <datalist id="loan-suggestions">
+              {LOAN_STATUS_SUGGESTIONS.map((item) => (
+                <option key={item} value={item} />
+              ))}
+            </datalist>
+          </div>
+          <div>
+            <label htmlFor="task-type">task_type</label>
+            <input id="task-type" value={taskType} onChange={(e) => setTaskType(e.target.value)} />
+          </div>
+          <div>
+            <label htmlFor="channel">assistance_channel</label>
+            <input
+              id="channel"
+              value={assistanceChannel}
+              onChange={(e) => setAssistanceChannel(e.target.value)}
+            />
+          </div>
+          <div>
+            <label htmlFor="survey-loc">survey_location_type</label>
+            <input
+              id="survey-loc"
+              value={surveyLocationType}
+              onChange={(e) => setSurveyLocationType(e.target.value)}
+            />
+          </div>
+          <div>
+            <label htmlFor="current">Current onboarding status</label>
+            <select
+              id="current"
+              value={currentStatus}
+              onChange={(e) => setCurrentStatus(e.target.value as ApplicationStatus)}
+            >
+              {APPLICATION_STATUSES.map((status) => (
+                <option key={status} value={status}>
+                  {status}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+        <label htmlFor="extra" style={{ marginTop: 12 }}>
+          Extra LORA payload JSON (merged into the decision input; current status is never sent)
+        </label>
+        <textarea id="extra" value={extraText} onChange={(e) => setExtraText(e.target.value)} />
+        {extraJson === null ? (
+          <div className="banner error">Extra JSON is not valid JSON.</div>
+        ) : null}
+        <h2 style={{ marginTop: 16 }}>Decision input</h2>
+        <pre>{JSON.stringify(decisionInput, null, 2)}</pre>
+        <p className="muted">
+          Allowed from <code>{currentStatus}</code>:{" "}
+          {allowed.length ? allowed.join(", ") : "(none)"}
+        </p>
+        <div className="row">
+          <button type="button" disabled={!decision || !decisionInput || running} onClick={() => void runOnce()}>
+            {running ? "Running…" : "3. Run decision"}
+          </button>
+        </div>
+        {runError ? <div className="banner error">{runError}</div> : null}
+      </section>
+
+      {rawOutput !== null ? (
+        <section className="card">
+          <h2>Raw engine output</h2>
+          <pre>{JSON.stringify(rawOutput, null, 2)}</pre>
+          {outcome ? (
+            <>
+              <div className={`outcome ${outcome.kind}`}>{outcome.kind}</div>
+              <p>
+                Suggested <code>{statusField}</code>:{" "}
+                <strong>{outcome.suggestedStatus ?? "(none)"}</strong>
+                {outcome.fromTo ? (
+                  <>
+                    {" "}
+                    ({outcome.fromTo.from} → {outcome.fromTo.to})
+                  </>
+                ) : null}
+              </p>
+              <ul>
+                <li>
+                  rule_id: <code>{JSON.stringify(outcome.fields.ruleId)}</code>
+                </li>
+                <li>
+                  reason: <code>{JSON.stringify(outcome.fields.reason)}</code>
+                </li>
+                <li>
+                  rule_version: <code>{JSON.stringify(outcome.fields.ruleVersion)}</code>
+                </li>
+                <li>
+                  skip_when_current_in:{" "}
+                  <code>{JSON.stringify(outcome.fields.skipWhenCurrentIn)}</code>
+                </li>
+              </ul>
+            </>
+          ) : null}
+        </section>
+      ) : null}
+
+      <section className="card">
+        <h2>6. Batch mode</h2>
+        <p className="muted">
+          CSV or JSON list with event fields, <code>current_status</code>, and optional{" "}
+          <code>expected_outcome</code> / <code>expected_status</code>.
+        </p>
+        <div className="row">
+          <button
+            type="button"
+            className="secondary"
+            onClick={() => {
+              const text = JSON.stringify(exampleBatch, null, 2);
+              setBatchText(text);
+              void runBatch(text);
+            }}
+          >
+            Run example batch
+          </button>
+          <button
+            type="button"
+            className="secondary"
+            onClick={() => {
+              const text = JSON.stringify(bae4784Batch, null, 2);
+              setBatchText(text);
+              void runBatch(text);
+            }}
+          >
+            Run BAE-4784 sample batch
+          </button>
+        </div>
+        <label htmlFor="batch-file" style={{ marginTop: 12 }}>
+          Upload CSV/JSON
+        </label>
+        <input
+          id="batch-file"
+          type="file"
+          accept=".json,.csv,text/csv,application/json"
+          onChange={async (e) => {
+            const file = e.target.files?.[0];
+            if (!file) return;
+            const text = await file.text();
+            setBatchText(text);
+            await runBatch(text);
+          }}
+        />
+        <label htmlFor="batch-paste" style={{ marginTop: 12 }}>
+          Or paste cases
+        </label>
+        <textarea id="batch-paste" value={batchText} onChange={(e) => setBatchText(e.target.value)} />
+        <div className="row">
+          <button type="button" disabled={!decision} onClick={() => void runBatch(batchText)}>
+            Run batch
+          </button>
+        </div>
+        {batchError ? <div className="banner error">{batchError}</div> : null}
+        {batchRows.length ? (
+          <>
+            <p>
+              {batchRows.filter((r) => r.pass).length} / {batchRows.length} passed
+            </p>
+            <table>
+              <thead>
+                <tr>
+                  <th>id</th>
+                  <th>current</th>
+                  <th>expected</th>
+                  <th>actual</th>
+                  <th>result</th>
+                </tr>
+              </thead>
+              <tbody>
+                {batchRows.map((item) => (
+                  <tr key={item.row.id}>
+                    <td>{item.row.id}</td>
+                    <td>{item.row.currentStatus}</td>
+                    <td>
+                      {item.row.expectedOutcome ?? "—"}
+                      {item.row.expectedStatus ? ` / ${item.row.expectedStatus}` : ""}
+                    </td>
+                    <td>
+                      {item.error
+                        ? item.error
+                        : `${item.actual?.kind ?? "—"} / ${item.actual?.suggestedStatus ?? "none"}`}
+                    </td>
+                    <td className={item.pass ? "pass" : "fail"}>{item.pass ? "PASS" : "FAIL"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </>
+        ) : null}
+      </section>
+    </main>
+  );
+}

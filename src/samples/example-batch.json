@@ -1,0 +1,41 @@
+[
+  {
+    "id": "applied-survey-to-approved",
+    "event_type": "status_changed",
+    "loan_status": "approved",
+    "current_status": "SURVEY",
+    "expected_outcome": "APPLIED",
+    "expected_status": "APPROVED"
+  },
+  {
+    "id": "blocked-created-to-approved",
+    "event_type": "status_changed",
+    "loan_status": "approved",
+    "current_status": "CREATED",
+    "expected_outcome": "BLOCKED_BY_STATE_MACHINE",
+    "expected_status": "APPROVED"
+  },
+  {
+    "id": "no-suggestion-new",
+    "event_type": "status_changed",
+    "loan_status": "new",
+    "current_status": "CREATED",
+    "expected_outcome": "NO_SUGGESTION"
+  },
+  {
+    "id": "no-change-already-approved",
+    "event_type": "status_changed",
+    "loan_status": "approved",
+    "current_status": "APPROVED",
+    "expected_outcome": "NO_CHANGE",
+    "expected_status": "APPROVED"
+  },
+  {
+    "id": "applied-cancel-from-survey",
+    "event_type": "STATUS_CHANGED",
+    "loan_status": "canceled",
+    "current_status": "SURVEY",
+    "expected_outcome": "APPLIED",
+    "expected_status": "CANCEL"
+  }
+]

@@ -1,0 +1,93 @@
+{
+  "contentType": "application/vnd.gorules.decision",
+  "nodes": [
+    {
+      "id": "in",
+      "type": "inputNode",
+      "name": "Request",
+      "position": { "x": 80, "y": 120 },
+      "content": { "schema": "" }
+    },
+    {
+      "id": "t",
+      "type": "decisionTableNode",
+      "name": "Example status mapping (NOT BFI production rules)",
+      "position": { "x": 380, "y": 80 },
+      "content": {
+        "hitPolicy": "first",
+        "inputs": [
+          { "id": "i-event_type", "name": "event_type", "field": "event_type" },
+          { "id": "i-loan_status", "name": "loan_status", "field": "loan_status" }
+        ],
+        "outputs": [
+          { "id": "o-target_status", "name": "target_status", "field": "target_status" },
+          { "id": "o-rule_id", "name": "rule_id", "field": "rule_id" },
+          { "id": "o-reason", "name": "reason", "field": "reason" },
+          { "id": "o-rule_version", "name": "rule_version", "field": "rule_version" },
+          {
+            "id": "o-skip_when_current_in",
+            "name": "skip_when_current_in",
+            "field": "skip_when_current_in"
+          }
+        ],
+        "rules": [
+          {
+            "_id": "EX01",
+            "i-event_type": "\"status_changed\", \"STATUS_CHANGED\"",
+            "i-loan_status": "\"approved\"",
+            "o-target_status": "\"APPROVED\"",
+            "o-rule_id": "\"EX01\"",
+            "o-reason": "\"EXAMPLE_APPROVED\"",
+            "o-rule_version": "\"example-only\"",
+            "o-skip_when_current_in": "null"
+          },
+          {
+            "_id": "EX02",
+            "i-event_type": "\"status_changed\", \"STATUS_CHANGED\"",
+            "i-loan_status": "\"canceled\"",
+            "o-target_status": "\"CANCEL\"",
+            "o-rule_id": "\"EX02\"",
+            "o-reason": "\"EXAMPLE_CANCEL\"",
+            "o-rule_version": "\"example-only\"",
+            "o-skip_when_current_in": "null"
+          },
+          {
+            "_id": "EX03",
+            "i-event_type": "\"status_changed\", \"STATUS_CHANGED\"",
+            "i-loan_status": "\"new\"",
+            "o-target_status": "null",
+            "o-rule_id": "\"EX03\"",
+            "o-reason": "\"EXAMPLE_NO_STATUS\"",
+            "o-rule_version": "\"example-only\"",
+            "o-skip_when_current_in": "null"
+          },
+          {
+            "_id": "EX99",
+            "i-event_type": "",
+            "i-loan_status": "",
+            "o-target_status": "null",
+            "o-rule_id": "\"EX99\"",
+            "o-reason": "\"EXAMPLE_NO_RULE\"",
+            "o-rule_version": "\"example-only\"",
+            "o-skip_when_current_in": "null"
+          }
+        ],
+        "passThrough": false,
+        "inputField": null,
+        "outputPath": null,
+        "executionMode": "single"
+      }
+    },
+    {
+      "id": "out",
+      "type": "outputNode",
+      "name": "Response",
+      "position": { "x": 760, "y": 120 },
+      "content": { "schema": "" }
+    }
+  ],
+  "edges": [
+    { "id": "e1", "type": "edge", "sourceId": "in", "targetId": "t" },
+    { "id": "e2", "type": "edge", "sourceId": "t", "targetId": "out" }
+  ]
+}

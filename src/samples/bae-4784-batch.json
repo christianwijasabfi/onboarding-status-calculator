@@ -1,0 +1,70 @@
+[
+  {
+    "id": "R02-applied-created-to-verified",
+    "event_type": "CHANNEL_CHANGED",
+    "assistance_channel": "BRANCH",
+    "current_status": "CREATED",
+    "expected_outcome": "APPLIED",
+    "expected_status": "VERIFIED"
+  },
+  {
+    "id": "R02-skipped-when-lead-pending",
+    "event_type": "CHANNEL_CHANGED",
+    "assistance_channel": "ONLINE",
+    "current_status": "LEAD_PENDING",
+    "expected_outcome": "SKIPPED_BY_GUARD",
+    "expected_status": "VERIFIED"
+  },
+  {
+    "id": "R02-blocked-survey-to-verified",
+    "event_type": "CHANNEL_CHANGED",
+    "assistance_channel": "SELF_SERVICE",
+    "current_status": "SURVEY",
+    "expected_outcome": "BLOCKED_BY_STATE_MACHINE",
+    "expected_status": "VERIFIED"
+  },
+  {
+    "id": "R01-no-suggestion",
+    "event_type": "STATUS_CHANGED",
+    "loan_status": "new",
+    "current_status": "CREATED",
+    "expected_outcome": "NO_SUGGESTION"
+  },
+  {
+    "id": "R08-applied-survey-to-approved",
+    "event_type": "STATUS_CHANGED",
+    "loan_status": "approved",
+    "current_status": "SURVEY",
+    "expected_outcome": "APPLIED",
+    "expected_status": "APPROVED"
+  },
+  {
+    "id": "R08-blocked-created-to-approved",
+    "event_type": "STATUS_CHANGED",
+    "loan_status": "approved",
+    "current_status": "CREATED",
+    "expected_outcome": "BLOCKED_BY_STATE_MACHINE",
+    "expected_status": "APPROVED"
+  },
+  {
+    "id": "R04-skipped-user-confirmed",
+    "event_type": "SUBMISSION_DATE_CHANGED",
+    "current_status": "USER_CONFIRMED",
+    "expected_outcome": "SKIPPED_BY_GUARD",
+    "expected_status": "USER_CONFIRMED"
+  },
+  {
+    "id": "R11-applied-cancel",
+    "event_type": "STATUS_CHANGED",
+    "loan_status": "canceled",
+    "current_status": "GO_LIVE",
+    "expected_outcome": "APPLIED",
+    "expected_status": "CANCEL"
+  },
+  {
+    "id": "R99-unknown-event",
+    "event_type": "something_else",
+    "current_status": "CREATED",
+    "expected_outcome": "NO_SUGGESTION"
+  }
+]
