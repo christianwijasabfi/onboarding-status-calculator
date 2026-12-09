@@ -119,7 +119,7 @@ describe("buildDecisionInput", () => {
     expect(built.input.event_type).toBe("STATUS_CHANGED");
     expect(built.droppedKeys.sort()).toEqual(
       [
-        "$.customer.email",
+        "customer_email",
         "customer_contact_mobile_number",
         "full_name",
         "home_address",
@@ -134,5 +134,15 @@ describe("buildDecisionInput", () => {
 describe("flattenPayload", () => {
   it("joins nested paths with underscore", () => {
     expect(flattenPayload({ a: { b: "c" } })).toEqual({ a_b: "c" });
+  });
+
+  it("strips $. prefixes and drops arrays and nulls", () => {
+    expect(
+      flattenPayload({
+        "$.document_status": "pre_qualified",
+        nested: { inner: 1, skip: null, list: [1] },
+        tags: ["a"],
+      }),
+    ).toEqual({ document_status: "pre_qualified", nested_inner: 1 });
   });
 });

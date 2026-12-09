@@ -26,14 +26,21 @@ A LORA event is turned into a flat list of inputs. GoRules suggests a `target_st
 - **NO_SUGGESTION** — the decision returned no `target_status` (absent or null). Status is not changed.
 - **RULE_ENGINE_ERROR** — the JDM file failed to run. Onboarding would send this to quarantine.
 
-### Try one event
+### LORA event JSON
 
-1. Click **Load bundled PoC decision**, or upload a JDM JSON file from the GoRules editor.
-2. Fill `event_type`, `loan_status`, `task_type`, `assistance_channel`, and `survey_location_type` as needed.
-3. Add extra scalar payload keys in the extra JSON box. Nested keys are flattened to the full path joined with `_`. Arrays are dropped.
-4. Before evaluation, keys matching the onboarding deny-list are dropped. Default patterns: `name`, `phone`, `mobile`, `nik`, `email`, `address`. A key is dropped if, after stripping a leading `$.` and lowercasing, a pattern is one of its `_` tokens or the key ends with that pattern. Core keys (`event_type`, `loan_status`, `task_type`, `assistance_channel`, `survey_location_type`) are never dropped. Dropped keys are listed in the result.
-5. Pick the current onboarding status. It is not sent to GoRules.
-6. Click **Run decision**. Read the outcome, `target_status`, and `rule_id`. The decision maps status only (no `survey_type` output).
+On first load the calculator opens a sample status-change event (`pre_qualified`, `survey_location_type` `branch`, nested `customer` with a fake `mobile_number`) and current status `USER_CONFIRMED`. It loads the bundled PoC decision and runs automatically.
+
+Paste the event as onboarding receives it: NATS `subject` plus body `{ "timestamp": ..., "values": {...}, "tenant_values": {...} }`. Status events may also carry `document_data`. Keys may use a `$.` prefix.
+
+Derivation (same as planned onboarding):
+
+1. `event_type` from the subject (`lora.loan.status_changed` → `STATUS_CHANGED`, and so on).
+2. Flatten nested objects; join the path with `_`; strip a leading `$.`; drop arrays and nulls.
+3. Merge `tenant_values`, then `values` (wins), then `document_data` (last).
+4. Core keys win: `event_type`, `loan_status` (from `document_status` if needed), `task_type`, `assistance_channel`, `survey_location_type`.
+5. Apply the deny-list (`name`, `phone`, `mobile`, `nik`, `email`, `address`). Core keys are never dropped.
+
+The derived flat decision input is shown read-only, with dropped/denied keys next to the result. Use **Sample event** to load one example per covered event type (status changes, channel, submission date, task created/assigned, nego, cancellation). Use the **Simple fields** tab to type the five core keys instead of raw JSON. Current onboarding status is not sent to GoRules. The decision maps status only (no `survey_type` output).
 
 ### Bundled test cases
 
@@ -81,7 +88,7 @@ The WASM module is ~16MB. First evaluate downloads it; keep the COOP/COEP header
 
 The default suggested-status field is `target_status` and can be changed in the UI.
 
-Decision **input** is built from `event_type`, `loan_status`, `task_type`, `assistance_channel`, `survey_location_type`, plus extra payload JSON. Current onboarding status is **not** sent to the decision.
+Decision **input** is derived from the raw LORA event JSON (or from the simple-fields tab: `event_type`, `loan_status`, `task_type`, `assistance_channel`, `survey_location_type`, plus extra payload JSON). Current onboarding status is **not** sent to the decision.
 
 ## Refresh the state machine port
 
@@ -103,6 +110,7 @@ npm test
 
 - `src/sm/application-form-sm.test.ts` — port of `ApplicationFormSMTest.java`.
 - `src/lib/outcome.test.ts` — APPLIED / BLOCKED / guard / input shape.
+- `src/lib/lora-event.test.ts` — raw event flatten, `$.` keys, collisions, arrays, deny-list, and every bundled sample evaluates.
 - `src/lib/zen-engine.test.ts` — example JDM and bundled PoC mapping (rule_version `2026-12-09-poc`) against zen-engine 2.1.12, including the 154-row CSV and zip/JSON presence.
 
 Optional browser check (needs Chrome and `playwright-core`):

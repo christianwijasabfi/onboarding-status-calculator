@@ -1,13 +1,21 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { HowToUse } from "./HowToUse";
+import {
+  DEFAULT_LORA_SAMPLE_ID,
+  LORA_SAMPLES,
+  sampleById,
+  sampleEventJson,
+} from "./lora/samples";
 import exampleBatch from "./samples/example-batch.json";
 import exampleDecision from "./samples/example-decision.json";
 import { batchRowMatches, parseBatchText, type BatchCase } from "./lib/batch";
+import { deriveFromLoraEvent, deriveFromLoraEventText } from "./lib/lora-event";
 import {
   buildDecisionInput,
   DEFAULT_STATUS_FIELD,
   EMPTY_FIELDS,
   resolveOutcome,
+  type BuiltDecisionInput,
   type ResolveResult,
 } from "./lib/outcome";
 import {
@@ -59,13 +67,18 @@ export function App() {
   const [decisionError, setDecisionError] = useState<string | null>(null);
   const [paste, setPaste] = useState("");
   const [statusField, setStatusField] = useState(DEFAULT_STATUS_FIELD);
-  const [eventType, setEventType] = useState("status_changed");
-  const [loanStatus, setLoanStatus] = useState("approved");
+  const [inputMode, setInputMode] = useState<"event" | "simple">("event");
+  const [sampleId, setSampleId] = useState(DEFAULT_LORA_SAMPLE_ID);
+  const [eventText, setEventText] = useState(() =>
+    sampleEventJson(sampleById(DEFAULT_LORA_SAMPLE_ID)),
+  );
+  const [eventType, setEventType] = useState("STATUS_CHANGED");
+  const [loanStatus, setLoanStatus] = useState("pre_qualified");
   const [taskType, setTaskType] = useState("");
   const [assistanceChannel, setAssistanceChannel] = useState("");
-  const [surveyLocationType, setSurveyLocationType] = useState("");
+  const [surveyLocationType, setSurveyLocationType] = useState("branch");
   const [extraText, setExtraText] = useState("{}");
-  const [currentStatus, setCurrentStatus] = useState<ApplicationStatus>("SURVEY");
+  const [currentStatus, setCurrentStatus] = useState<ApplicationStatus>("USER_CONFIRMED");
   const [rawOutput, setRawOutput] = useState<unknown>(null);
   const [outcome, setOutcome] = useState<ResolveResult | null>(null);
   const [runError, setRunError] = useState<string | null>(null);
@@ -84,7 +97,7 @@ export function App() {
     }
   }, [extraText]);
 
-  const decisionInput = extraJson === null
+  const simpleInput = extraJson === null
     ? null
     : buildDecisionInput({
         eventType,
@@ -94,6 +107,19 @@ export function App() {
         surveyLocationType,
         extraJson,
       });
+
+  const eventDerived = useMemo(() => {
+    try {
+      return { built: deriveFromLoraEventText(eventText), error: null as string | null };
+    } catch (error) {
+      return {
+        built: null as BuiltDecisionInput | null,
+        error: error instanceof Error ? error.message : String(error),
+      };
+    }
+  }, [eventText]);
+
+  const decisionInput = inputMode === "event" ? eventDerived.built : simpleInput;
 
   function loadJdm(name: string, text: string) {
     try {
@@ -113,16 +139,19 @@ export function App() {
     loadJdm(file.name, await file.text());
   }
 
-  async function runOnce() {
-    if (!decision || !decisionInput) return;
+  async function evaluateLoaded(
+    jdm: JdmDocument,
+    built: BuiltDecisionInput,
+    status: ApplicationStatus,
+  ) {
     setRunning(true);
     setRunError(null);
     try {
-      const raw = await evaluateJdm(decision.jdm, decisionInput.input);
+      const raw = await evaluateJdm(jdm, built.input);
       setRawOutput(raw);
       setOutcome(
         resolveOutcome({
-          currentStatus,
+          currentStatus: status,
           rawOutput: raw,
           statusField,
           sm,
@@ -133,15 +162,73 @@ export function App() {
       setRunError(error instanceof Error ? error.message : String(error));
       setOutcome({
         kind: "RULE_ENGINE_ERROR",
-        currentStatus,
+        currentStatus: status,
         suggestedStatus: null,
-        allowedFromCurrent: sm.allowedTargets(currentStatus),
+        allowedFromCurrent: sm.allowedTargets(status),
         fields: EMPTY_FIELDS,
       });
     } finally {
       setRunning(false);
     }
   }
+
+  async function runOnce() {
+    if (!decision || !decisionInput) return;
+    await evaluateLoaded(decision.jdm, decisionInput, currentStatus);
+  }
+
+  function applySample(id: string, loaded?: LoadedDecision | null) {
+    const sample = sampleById(id);
+    setSampleId(sample.id);
+    setEventText(sampleEventJson(sample));
+    setCurrentStatus(sample.currentStatus);
+    setInputMode("event");
+    const active = loaded ?? decision;
+    if (!active) return;
+    const built = deriveFromLoraEvent(sample.event);
+    void evaluateLoaded(active.jdm, built, sample.currentStatus);
+  }
+
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      try {
+        const res = await fetch(GORULES_DOWNLOADS.decision);
+        if (!res.ok) throw new Error(`Could not load bundled decision (${res.status})`);
+        const text = await res.text();
+        if (cancelled) return;
+        const jdm = parseJdmJson(text);
+        const loaded: LoadedDecision = {
+          name: "Bundled PoC decision (2026-12-09)",
+          jdm,
+          text,
+        };
+        setPaste(text);
+        setDecision(loaded);
+        setDecisionError(null);
+        const sample = sampleById(DEFAULT_LORA_SAMPLE_ID);
+        const built = deriveFromLoraEvent(sample.event);
+        const raw = await evaluateJdm(jdm, built.input);
+        if (cancelled) return;
+        setRawOutput(raw);
+        setOutcome(
+          resolveOutcome({
+            currentStatus: sample.currentStatus,
+            rawOutput: raw,
+            statusField: DEFAULT_STATUS_FIELD,
+            sm,
+          }),
+        );
+      } catch (error) {
+        if (!cancelled) {
+          setDecisionError(error instanceof Error ? error.message : String(error));
+        }
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   async function runBatch(source: string) {
     if (!decision) {
@@ -311,54 +398,26 @@ export function App() {
 
       <section className="card">
         <h2>2. One LORA event</h2>
+        <p className="muted">
+          Paste the raw event as onboarding receives it: NATS <code>subject</code> plus body{" "}
+          <code>timestamp</code>, <code>values</code>, <code>tenant_values</code> (status events
+          may include <code>document_data</code>). Keys may use a <code>$.</code> prefix. The
+          calculator derives the same flat decision input onboarding will use.
+        </p>
         <div className="grid">
           <div>
-            <label htmlFor="event-type">Event type</label>
-            <input
-              id="event-type"
-              list="event-suggestions"
-              value={eventType}
-              onChange={(e) => setEventType(e.target.value)}
-            />
-            <datalist id="event-suggestions">
-              {EVENT_SUGGESTIONS.map((item) => (
-                <option key={item} value={item} />
+            <label htmlFor="sample-event">Sample event</label>
+            <select
+              id="sample-event"
+              value={sampleId}
+              onChange={(e) => applySample(e.target.value)}
+            >
+              {LORA_SAMPLES.map((sample) => (
+                <option key={sample.id} value={sample.id}>
+                  {sample.label}
+                </option>
               ))}
-            </datalist>
-          </div>
-          <div>
-            <label htmlFor="loan-status">LORA loan status</label>
-            <input
-              id="loan-status"
-              list="loan-suggestions"
-              value={loanStatus}
-              onChange={(e) => setLoanStatus(e.target.value)}
-            />
-            <datalist id="loan-suggestions">
-              {LOAN_STATUS_SUGGESTIONS.map((item) => (
-                <option key={item} value={item} />
-              ))}
-            </datalist>
-          </div>
-          <div>
-            <label htmlFor="task-type">task_type</label>
-            <input id="task-type" value={taskType} onChange={(e) => setTaskType(e.target.value)} />
-          </div>
-          <div>
-            <label htmlFor="channel">assistance_channel</label>
-            <input
-              id="channel"
-              value={assistanceChannel}
-              onChange={(e) => setAssistanceChannel(e.target.value)}
-            />
-          </div>
-          <div>
-            <label htmlFor="survey-loc">survey_location_type</label>
-            <input
-              id="survey-loc"
-              value={surveyLocationType}
-              onChange={(e) => setSurveyLocationType(e.target.value)}
-            />
+            </select>
           </div>
           <div>
             <label htmlFor="current">Current onboarding status</label>
@@ -375,22 +434,110 @@ export function App() {
             </select>
           </div>
         </div>
-        <label htmlFor="extra" style={{ marginTop: 12 }}>
-          Extra LORA payload JSON (flattened, then deny-list applied; current status is never sent)
-        </label>
-        <textarea id="extra" value={extraText} onChange={(e) => setExtraText(e.target.value)} />
-        {extraJson === null ? (
-          <div className="banner error">Extra JSON is not valid JSON.</div>
-        ) : null}
-        <h2 style={{ marginTop: 16 }}>Decision input</h2>
+        <div className="tabs" role="tablist" aria-label="Event input mode">
+          <button
+            type="button"
+            role="tab"
+            className={inputMode === "event" ? undefined : "secondary"}
+            aria-selected={inputMode === "event"}
+            onClick={() => setInputMode("event")}
+          >
+            LORA event JSON
+          </button>
+          <button
+            type="button"
+            role="tab"
+            className={inputMode === "simple" ? undefined : "secondary"}
+            aria-selected={inputMode === "simple"}
+            onClick={() => setInputMode("simple")}
+          >
+            Simple fields
+          </button>
+        </div>
+        {inputMode === "event" ? (
+          <>
+            <label htmlFor="lora-event" style={{ marginTop: 12 }}>
+              LORA event JSON
+            </label>
+            <textarea
+              id="lora-event"
+              className="event-json"
+              value={eventText}
+              onChange={(e) => setEventText(e.target.value)}
+              spellCheck={false}
+            />
+            {eventDerived.error ? <div className="banner error">{eventDerived.error}</div> : null}
+          </>
+        ) : (
+          <>
+            <div className="grid" style={{ marginTop: 12 }}>
+              <div>
+                <label htmlFor="event-type">Event type</label>
+                <input
+                  id="event-type"
+                  list="event-suggestions"
+                  value={eventType}
+                  onChange={(e) => setEventType(e.target.value)}
+                />
+                <datalist id="event-suggestions">
+                  {EVENT_SUGGESTIONS.map((item) => (
+                    <option key={item} value={item} />
+                  ))}
+                </datalist>
+              </div>
+              <div>
+                <label htmlFor="loan-status">LORA loan status</label>
+                <input
+                  id="loan-status"
+                  list="loan-suggestions"
+                  value={loanStatus}
+                  onChange={(e) => setLoanStatus(e.target.value)}
+                />
+                <datalist id="loan-suggestions">
+                  {LOAN_STATUS_SUGGESTIONS.map((item) => (
+                    <option key={item} value={item} />
+                  ))}
+                </datalist>
+              </div>
+              <div>
+                <label htmlFor="task-type">task_type</label>
+                <input id="task-type" value={taskType} onChange={(e) => setTaskType(e.target.value)} />
+              </div>
+              <div>
+                <label htmlFor="channel">assistance_channel</label>
+                <input
+                  id="channel"
+                  value={assistanceChannel}
+                  onChange={(e) => setAssistanceChannel(e.target.value)}
+                />
+              </div>
+              <div>
+                <label htmlFor="survey-loc">survey_location_type</label>
+                <input
+                  id="survey-loc"
+                  value={surveyLocationType}
+                  onChange={(e) => setSurveyLocationType(e.target.value)}
+                />
+              </div>
+            </div>
+            <label htmlFor="extra" style={{ marginTop: 12 }}>
+              Extra LORA payload JSON (flattened, then deny-list applied; current status is never sent)
+            </label>
+            <textarea id="extra" value={extraText} onChange={(e) => setExtraText(e.target.value)} />
+            {extraJson === null ? (
+              <div className="banner error">Extra JSON is not valid JSON.</div>
+            ) : null}
+          </>
+        )}
+        <h2 style={{ marginTop: 16 }}>Derived decision input (read-only)</h2>
         <pre>{JSON.stringify(decisionInput?.input ?? null, null, 2)}</pre>
         {decisionInput?.droppedKeys.length ? (
           <p className="banner warn">
-            Dropped by deny-list (not sent to GoRules):{" "}
+            Dropped / denied (not sent to GoRules):{" "}
             <code>{decisionInput.droppedKeys.join(", ")}</code>
           </p>
         ) : (
-          <p className="muted">No deny-list keys dropped.</p>
+          <p className="muted">No keys dropped (arrays, nulls, and deny-list).</p>
         )}
         <p className="muted">
           Allowed from <code>{currentStatus}</code>:{" "}

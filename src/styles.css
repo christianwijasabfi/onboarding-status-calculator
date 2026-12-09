@@ -67,6 +67,17 @@ textarea {
   min-height: 120px;
 }
 
+textarea.event-json {
+  min-height: 280px;
+}
+
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+}
+
 .grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));

@@ -41,6 +41,7 @@ try {
 }
 await page.getByText("Loaded: Example decision table").waitFor();
 
+await page.getByRole("tab", { name: "Simple fields" }).click();
 await page.locator("#current").selectOption("SURVEY");
 await page.locator("#event-type").fill("status_changed");
 await page.locator("#loan-status").fill("approved");

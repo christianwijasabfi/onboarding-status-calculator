@@ -78,36 +78,43 @@ export function HowToUse() {
             </li>
           </ul>
 
-          <h3>Try one event</h3>
-          <ol>
-            <li>
-              Click <strong>Load bundled PoC decision</strong>, or upload a JDM JSON file from
-              the GoRules editor.
-            </li>
-            <li>
-              Fill <code>event_type</code>, <code>loan_status</code>, <code>task_type</code>,{" "}
-              <code>assistance_channel</code>, and <code>survey_location_type</code> as needed.
-            </li>
-            <li>
-              Add extra scalar payload keys in the extra JSON box. Nested keys are flattened to
-              the full path joined with <code>_</code>. Arrays are dropped.
-            </li>
-            <li>
-              Before evaluation, keys matching the onboarding deny-list are dropped. Default
-              patterns: <code>name</code>, <code>phone</code>, <code>mobile</code>,{" "}
-              <code>nik</code>, <code>email</code>, <code>address</code>. A key is dropped if,
-              after stripping a leading <code>$.</code> and lowercasing, a pattern is one of
-              its <code>_</code> tokens or the key ends with that pattern. Core keys (
-              <code>event_type</code>, <code>loan_status</code>, <code>task_type</code>,{" "}
-              <code>assistance_channel</code>, <code>survey_location_type</code>) are never
-              dropped. Dropped keys are listed in the result.
-            </li>
-            <li>Pick the current onboarding status. It is not sent to GoRules.</li>
-            <li>
-              Click <strong>Run decision</strong>. Read the outcome,{" "}
-              <code>target_status</code>, and <code>rule_id</code>.
-            </li>
-          </ol>
+          <h3>LORA event JSON</h3>
+          <p>
+            On first load the calculator opens a sample status-change event (pre_qualified,
+            survey at a branch, nested customer with a fake mobile number) and a default current
+            status of <code>USER_CONFIRMED</code>. It loads the bundled PoC decision and runs
+            automatically so you can see the JSON shape and the outcome.
+          </p>
+          <p>
+            Paste the event as onboarding receives it: a NATS <code>subject</code> plus the body{" "}
+            <code>{`{ "timestamp": ..., "values": {...}, "tenant_values": {...} }`}</code>.
+            Status events may also carry <code>document_data</code>. Keys may use a{" "}
+            <code>$.</code> prefix. You can wrap the body in <code>body</code> if that is how
+            you captured it.
+          </p>
+          <p>
+            The app derives the decision input the same way onboarding will:{" "}
+            <code>event_type</code> from the subject; core keys (
+            <code>loan_status</code> from <code>document_status</code>, <code>task_type</code>,{" "}
+            <code>assistance_channel</code>, <code>survey_location_type</code>); flatten nested
+            objects with the full path joined by <code>_</code>; drop arrays and nulls;{" "}
+            <code>values</code> wins over <code>tenant_values</code>; <code>document_data</code>{" "}
+            last; core keys win; then the deny-list. The derived flat input and dropped/denied
+            keys are shown next to the result. Current onboarding status is never sent to
+            GoRules.
+          </p>
+          <p>
+            Use <strong>Sample event</strong> to load one example per event type covered by the
+            rules. Selecting a sample fills the editor and re-runs. Use the{" "}
+            <strong>Simple fields</strong> tab if you only want to type the five core keys.
+          </p>
+          <p>
+            Deny-list patterns: <code>name</code>, <code>phone</code>, <code>mobile</code>,{" "}
+            <code>nik</code>, <code>email</code>, <code>address</code>. A key is dropped if,
+            after stripping a leading <code>$.</code> and lowercasing, a pattern is one of its{" "}
+            <code>_</code> tokens or the key ends with that pattern. Core keys are never
+            dropped.
+          </p>
 
           <h3>Run the bundled test cases</h3>
           <p>

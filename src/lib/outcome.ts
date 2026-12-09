@@ -152,9 +152,16 @@ export function resolveOutcome(options: {
   };
 }
 
+export function normalizeFlattenKey(key: string): string {
+  let cleaned = key;
+  if (cleaned.startsWith("$.")) cleaned = cleaned.slice(2);
+  else if (cleaned.startsWith("$")) cleaned = cleaned.replace(/^\$\.?/, "");
+  return cleaned.replace(/\./g, "_");
+}
+
 /**
- * Flatten nested objects to `path_joined_with_underscores`. Arrays are dropped.
- * Scalars are kept as-is.
+ * Flatten nested objects to `path_joined_with_underscores`. Arrays and nulls
+ * are dropped. A leading `$.` on a key is stripped.
  */
 export function flattenPayload(value: unknown, prefix = ""): Record<string, unknown> {
   if (value === null || value === undefined) return {};
@@ -164,9 +171,10 @@ export function flattenPayload(value: unknown, prefix = ""): Record<string, unkn
   }
   const out: Record<string, unknown> = {};
   for (const [key, child] of Object.entries(value as Record<string, unknown>)) {
-    const path = prefix ? `${prefix}_${key}` : key;
-    if (Array.isArray(child) || child === undefined) continue;
-    if (child !== null && typeof child === "object") {
+    if (child === null || child === undefined || Array.isArray(child)) continue;
+    const segment = normalizeFlattenKey(key);
+    const path = prefix ? `${prefix}_${segment}` : segment;
+    if (typeof child === "object") {
       Object.assign(out, flattenPayload(child, path));
     } else {
       out[path] = child;
