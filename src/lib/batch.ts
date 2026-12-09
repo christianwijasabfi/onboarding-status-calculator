@@ -11,7 +11,9 @@ export type BatchCase = {
   extraJson: unknown;
   currentStatus: ApplicationStatus;
   expectedOutcome?: OutcomeKind;
-  expectedStatus?: string;
+  /** Empty CSV `expected_target_status` is null (no suggestion). */
+  expectedStatus?: string | null;
+  expectedRuleId?: string | null;
 };
 
 const OUTCOMES: OutcomeKind[] = [
@@ -39,6 +41,21 @@ function parseExtra(value: unknown): unknown {
   return {};
 }
 
+function readOptionalString(
+  raw: Record<string, unknown>,
+  keys: string[],
+): string | null | undefined {
+  for (const key of keys) {
+    if (Object.prototype.hasOwnProperty.call(raw, key)) {
+      const value = raw[key];
+      if (value === null || value === undefined) return null;
+      const text = String(value).trim();
+      return text === "" ? null : text;
+    }
+  }
+  return undefined;
+}
+
 function fromObject(raw: Record<string, unknown>, index: number): BatchCase {
   const current = String(
     raw.current_status ?? raw.currentStatus ?? "",
@@ -56,11 +73,31 @@ function fromObject(raw: Record<string, unknown>, index: number): BatchCase {
     extraJson: parseExtra(raw.extra_json ?? raw.extraJson ?? raw.extra),
     currentStatus: current,
     expectedOutcome: asOutcome(raw.expected_outcome ?? raw.expectedOutcome),
-    expectedStatus:
-      raw.expected_status === undefined || raw.expected_status === ""
-        ? undefined
-        : String(raw.expected_status ?? raw.expectedStatus),
+    expectedStatus: readOptionalString(raw, [
+      "expected_target_status",
+      "expected_status",
+      "expectedStatus",
+    ]),
+    expectedRuleId: readOptionalString(raw, ["expected_rule_id", "expectedRuleId"]),
   };
+}
+
+export function batchRowMatches(
+  row: BatchCase,
+  actual: { kind: string; suggestedStatus: string | null; fields: { ruleId: unknown } },
+): boolean {
+  if (row.expectedOutcome !== undefined && actual.kind !== row.expectedOutcome) {
+    return false;
+  }
+  if (row.expectedStatus !== undefined && actual.suggestedStatus !== row.expectedStatus) {
+    return false;
+  }
+  if (row.expectedRuleId !== undefined && row.expectedRuleId !== null) {
+    if (String(actual.fields.ruleId ?? "") !== row.expectedRuleId) {
+      return false;
+    }
+  }
+  return true;
 }
 
 function parseCsv(text: string): Record<string, unknown>[] {

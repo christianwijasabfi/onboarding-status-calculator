@@ -7,7 +7,7 @@ Static, browser-only testing tool for a planned bravo-onboarding-service flow:
 3. Onboarding would save that status only if `ApplicationFormSM` allows the move from the current application status.
 4. If the decision returns `skip_when_current_in` and the current status is in that list, the suggestion is skipped **before** the state machine (`SKIPPED_BY_GUARD`).
 
-Nothing is persisted. There is no backend and no database. The only network activity is loading the app (and its bundled WASM). Bundled rule files are **example data** or a **BAE-4784 draft proposal**, not published BFI production rules. Do not put personal data into the page.
+Nothing is persisted. There is no backend and no database. The only network activity is loading the app (and its bundled WASM). Bundled rule files are **example data** or a **BAE-4784 PoC mapping (2026-12-09)**, not published BFI production rules. Do not put personal data into the page.
 
 ## Run locally
 
@@ -56,7 +56,7 @@ npm test
 
 - `src/sm/application-form-sm.test.ts` — port of `ApplicationFormSMTest.java`.
 - `src/lib/outcome.test.ts` — APPLIED / BLOCKED / guard / input shape.
-- `src/lib/zen-engine.test.ts` — example JDM and BAE-4784 draft against zen-engine 2.1.12, including the bundled batch files.
+- `src/lib/zen-engine.test.ts` — example JDM and BAE-4784 PoC mapping (rule_version `2026-12-09-poc`) against zen-engine 2.1.12, including the 149-row CSV.
 
 Optional browser check (needs Chrome and `playwright-core`):
 

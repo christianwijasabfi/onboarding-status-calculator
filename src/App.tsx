@@ -1,9 +1,9 @@
 import { useMemo, useState } from "react";
-import bae4784Batch from "./samples/bae-4784-batch.json";
-import bae4784Decision from "./samples/bae-4784-draft-mapping.json";
+import bae4784BatchCsv from "./samples/bae-4784-poc-cases.csv?raw";
+import bae4784Decision from "./samples/bae-4784-poc-mapping.json";
 import exampleBatch from "./samples/example-batch.json";
 import exampleDecision from "./samples/example-decision.json";
-import { parseBatchText, type BatchCase } from "./lib/batch";
+import { batchRowMatches, parseBatchText, type BatchCase } from "./lib/batch";
 import {
   buildDecisionInput,
   DEFAULT_STATUS_FIELD,
@@ -157,9 +157,7 @@ export function App() {
             statusField,
             sm,
           });
-          const pass =
-            (row.expectedOutcome === undefined || actual.kind === row.expectedOutcome) &&
-            (row.expectedStatus === undefined || actual.suggestedStatus === row.expectedStatus);
+          const pass = batchRowMatches(row, actual);
           results.push({ row, pass, actual });
         } catch (error) {
           results.push({
@@ -212,10 +210,10 @@ export function App() {
             onClick={() => {
               const text = JSON.stringify(bae4784Decision, null, 2);
               setPaste(text);
-              loadJdm("BAE-4784 draft mapping (proposal)", text);
+              loadJdm("BAE-4784 PoC mapping (2026-12-09)", text);
             }}
           >
-            Load BAE-4784 draft mapping (proposal)
+            Load BAE-4784 PoC mapping (2026-12-09)
           </button>
         </div>
         <div className="grid" style={{ marginTop: 12 }}>
@@ -379,6 +377,11 @@ export function App() {
                   skip_when_current_in:{" "}
                   <code>{JSON.stringify(outcome.fields.skipWhenCurrentIn)}</code>
                 </li>
+                {Object.entries(outcome.fields.extras).map(([key, value]) => (
+                  <li key={key}>
+                    {key}: <code>{JSON.stringify(value)}</code>
+                  </li>
+                ))}
               </ul>
             </>
           ) : null}
@@ -388,8 +391,11 @@ export function App() {
       <section className="card">
         <h2>6. Batch mode</h2>
         <p className="muted">
-          CSV or JSON list with event fields, <code>current_status</code>, and optional{" "}
-          <code>expected_outcome</code> / <code>expected_status</code>.
+          CSV or JSON with <code>event_type</code>, <code>loan_status</code>,{" "}
+          <code>task_type</code>, <code>assistance_channel</code>,{" "}
+          <code>survey_location_type</code>, <code>extra_json</code>,{" "}
+          <code>current_status</code>, <code>expected_target_status</code> (empty = none),{" "}
+          <code>expected_rule_id</code>, <code>expected_outcome</code>.
         </p>
         <div className="row">
           <button
@@ -407,12 +413,11 @@ export function App() {
             type="button"
             className="secondary"
             onClick={() => {
-              const text = JSON.stringify(bae4784Batch, null, 2);
-              setBatchText(text);
-              void runBatch(text);
+              setBatchText(bae4784BatchCsv);
+              void runBatch(bae4784BatchCsv);
             }}
           >
-            Run BAE-4784 sample batch
+            Run BAE-4784 PoC batch
           </button>
         </div>
         <label htmlFor="batch-file" style={{ marginTop: 12 }}>
@@ -462,12 +467,14 @@ export function App() {
                     <td>{item.row.currentStatus}</td>
                     <td>
                       {item.row.expectedOutcome ?? "—"}
-                      {item.row.expectedStatus ? ` / ${item.row.expectedStatus}` : ""}
+                      {" / "}
+                      {item.row.expectedStatus ?? "none"}
+                      {item.row.expectedRuleId ? ` / ${item.row.expectedRuleId}` : ""}
                     </td>
                     <td>
                       {item.error
                         ? item.error
-                        : `${item.actual?.kind ?? "—"} / ${item.actual?.suggestedStatus ?? "none"}`}
+                        : `${item.actual?.kind ?? "—"} / ${item.actual?.suggestedStatus ?? "none"} / ${String(item.actual?.fields.ruleId ?? "")}`}
                     </td>
                     <td className={item.pass ? "pass" : "fail"}>{item.pass ? "PASS" : "FAIL"}</td>
                   </tr>

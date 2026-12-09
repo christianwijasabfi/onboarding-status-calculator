@@ -53,8 +53,8 @@ await page.getByRole("button", { name: "3. Run decision" }).click();
 await waitOutcome(page, "BLOCKED_BY_STATE_MACHINE");
 console.log("example BLOCKED_BY_STATE_MACHINE ok");
 
-await page.getByRole("button", { name: "Load BAE-4784 draft mapping (proposal)" }).click();
-await page.getByText("Loaded: BAE-4784 draft mapping (proposal)").waitFor();
+await page.getByRole("button", { name: "Load BAE-4784 PoC mapping (2026-12-09)" }).click();
+await page.getByText("Loaded: BAE-4784 PoC mapping (2026-12-09)").waitFor();
 await page.locator("#event-type").fill("CHANNEL_CHANGED");
 await page.locator("#loan-status").fill("");
 await page.locator("#channel").fill("BRANCH");
@@ -65,15 +65,15 @@ console.log("BAE-4784 APPLIED ok");
 
 await page.locator("#current").selectOption("SURVEY");
 await page.getByRole("button", { name: "3. Run decision" }).click();
-await waitOutcome(page, "BLOCKED_BY_STATE_MACHINE");
-console.log("BAE-4784 BLOCKED_BY_STATE_MACHINE ok");
+await waitOutcome(page, "SKIPPED_BY_GUARD");
+console.log("BAE-4784 SKIPPED_BY_GUARD ok");
 
-await page.getByRole("button", { name: "Run BAE-4784 sample batch" }).click();
+await page.getByRole("button", { name: "Run BAE-4784 PoC batch" }).click();
 await page.waitForFunction(() => {
   const p = [...document.querySelectorAll("p")].find((el) => el.textContent.includes("passed"));
-  return p && /9 \/ 9 passed/.test(p.textContent ?? "");
-});
-console.log("BAE-4784 batch 9/9 passed");
+  return p && /149 \/ 149 passed/.test(p.textContent ?? "");
+}, undefined, { timeout: 120000 });
+console.log("BAE-4784 PoC batch 149/149 passed");
 
 const realErrors = errors.filter((item) => !item.includes("favicon"));
 if (realErrors.length) {

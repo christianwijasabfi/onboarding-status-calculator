@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
-import bae4784 from "../samples/bae-4784-draft-mapping.json";
+import bae4784Csv from "../samples/bae-4784-poc-cases.csv?raw";
+import bae4784 from "../samples/bae-4784-poc-mapping.json";
 import exampleDecision from "../samples/example-decision.json";
-import baeBatch from "../samples/bae-4784-batch.json";
 import exampleBatch from "../samples/example-batch.json";
 import { createProductionStateMachine } from "../sm/application-form-sm";
-import { parseBatchText } from "./batch";
+import { batchRowMatches, parseBatchText } from "./batch";
 import { buildDecisionInput, resolveOutcome } from "./outcome";
 import { evaluateJdm, parseJdmJson } from "./zen-engine";
 
@@ -29,7 +29,7 @@ describe("GoRules zen-engine 2.1.12", () => {
     expect(result.rule_id).toBe("EX01");
   });
 
-  it("evaluates the BAE-4784 draft mapping (proposal)", async () => {
+  it("evaluates the BAE-4784 PoC mapping", async () => {
     const raw = await evaluateJdm(bae4784, {
       event_type: "STATUS_CHANGED",
       loan_status: "approved",
@@ -58,15 +58,25 @@ describe("bundled batch files vs zen-engine", () => {
         rawOutput: raw,
         sm,
       });
-      expect(outcome.kind, row.id).toBe(row.expectedOutcome);
-      if (row.expectedStatus) {
-        expect(outcome.suggestedStatus, row.id).toBe(row.expectedStatus);
-      }
+      expect(batchRowMatches(row, outcome), row.id).toBe(true);
     }
   });
 
-  it("BAE-4784 batch matches expected outcomes", async () => {
-    const cases = parseBatchText(JSON.stringify(baeBatch));
+  it("parses the PoC CSV columns including empty expected_target_status", () => {
+    const cases = parseBatchText(bae4784Csv);
+    expect(cases).toHaveLength(149);
+    expect(cases[0].eventType).toBe("CHANNEL_CHANGED");
+    expect(cases[0].assistanceChannel).toBe("ONLINE");
+    expect(cases[0].expectedStatus).toBe("VERIFIED");
+    expect(cases[0].expectedRuleId).toBe("R02");
+    expect(cases[0].expectedOutcome).toBe("APPLIED");
+    const noSuggestion = cases.find((row) => row.expectedOutcome === "NO_SUGGESTION");
+    expect(noSuggestion?.expectedStatus ?? null).toBeNull();
+  });
+
+  it("BAE-4784 PoC CSV vs zen-engine + ApplicationFormSM", async () => {
+    const cases = parseBatchText(bae4784Csv);
+    const mismatches: string[] = [];
     for (const row of cases) {
       const input = buildDecisionInput({
         eventType: row.eventType,
@@ -82,10 +92,12 @@ describe("bundled batch files vs zen-engine", () => {
         rawOutput: raw,
         sm,
       });
-      expect(outcome.kind, row.id).toBe(row.expectedOutcome);
-      if (row.expectedStatus) {
-        expect(outcome.suggestedStatus, row.id).toBe(row.expectedStatus);
+      if (!batchRowMatches(row, outcome)) {
+        mismatches.push(
+          `${row.id} event=${row.eventType} loan=${row.loanStatus} task=${row.taskType} channel=${row.assistanceChannel} survey=${row.surveyLocationType} current=${row.currentStatus} expected=${row.expectedOutcome}/${row.expectedStatus}/${row.expectedRuleId} actual=${outcome.kind}/${outcome.suggestedStatus}/${String(outcome.fields.ruleId)}`,
+        );
       }
     }
+    expect(mismatches, mismatches.join("\n")).toEqual([]);
   });
 });

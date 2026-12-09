@@ -1,0 +1,435 @@
+{
+  "contentType": "application/vnd.gorules.decision",
+  "nodes": [
+    {
+      "id": "f1c0a7de-4b0a-4f35-9a71-5b1b9d1c0000",
+      "type": "inputNode",
+      "name": "Request",
+      "position": {
+        "x": 145,
+        "y": 230
+      },
+      "content": {
+        "schema": ""
+      }
+    },
+    {
+      "id": "f1c0a7de-4b0a-4f35-9a71-5b1b9d1c0001",
+      "type": "decisionTableNode",
+      "name": "LORA status mapping (SUBMIT_SURVEY is an open scope question, see R07)",
+      "position": {
+        "x": 495,
+        "y": 230
+      },
+      "content": {
+        "hitPolicy": "first",
+        "inputs": [
+          {
+            "id": "i-event_type",
+            "name": "event_type",
+            "field": "event_type"
+          },
+          {
+            "id": "i-loan_status",
+            "name": "loan_status",
+            "field": "loan_status"
+          },
+          {
+            "id": "i-task_type",
+            "name": "task_type",
+            "field": "task_type"
+          },
+          {
+            "id": "i-assistance_channel",
+            "name": "assistance_channel",
+            "field": "assistance_channel"
+          },
+          {
+            "id": "i-survey_location_type",
+            "name": "survey_location_type",
+            "field": "survey_location_type"
+          }
+        ],
+        "outputs": [
+          {
+            "id": "o-target_status",
+            "name": "target_status",
+            "field": "target_status"
+          },
+          {
+            "id": "o-rule_id",
+            "name": "rule_id",
+            "field": "rule_id"
+          },
+          {
+            "id": "o-reason",
+            "name": "reason",
+            "field": "reason"
+          },
+          {
+            "id": "o-skip_when_current_in",
+            "name": "skip_when_current_in",
+            "field": "skip_when_current_in"
+          },
+          {
+            "id": "o-rule_version",
+            "name": "rule_version",
+            "field": "rule_version"
+          },
+          {
+            "id": "o-survey_type",
+            "name": "survey_type",
+            "field": "survey_type"
+          }
+        ],
+        "rules": [
+          {
+            "_id": "R01",
+            "_description": "LORA status new (CP_LINK_SENT). Lead stays LEAD_PENDING. Java stores access code and expiry. Page case 1 / CSV row 1.",
+            "i-event_type": "\"STATUS_CHANGED\"",
+            "i-loan_status": "\"new\"",
+            "i-task_type": "",
+            "i-assistance_channel": "",
+            "i-survey_location_type": "",
+            "o-target_status": "",
+            "o-rule_id": "\"R01\"",
+            "o-reason": "\"NEW_NO_STATUS_CHANGE\"",
+            "o-skip_when_current_in": "",
+            "o-rule_version": "\"2026-12-09-poc\"",
+            "o-survey_type": ""
+          },
+          {
+            "_id": "R02",
+            "_description": "assistance_channel_changed with SELF_SERVICE, ONLINE or BRANCH sets VERIFIED. Late list is a PoC extension, not in the agreed notes. Page case 2 / CSV row 2.",
+            "i-event_type": "\"CHANNEL_CHANGED\"",
+            "i-loan_status": "",
+            "i-task_type": "",
+            "i-assistance_channel": "\"SELF_SERVICE\",\"ONLINE\",\"BRANCH\"",
+            "i-survey_location_type": "",
+            "o-target_status": "\"VERIFIED\"",
+            "o-rule_id": "\"R02\"",
+            "o-reason": "",
+            "o-skip_when_current_in": "[\"USER_CONFIRMED\",\"SURVEY\",\"APPROVAL_IN_PROGRESS\",\"APPROVED\",\"DONE_GO_LIVE\",\"DISBURSED\",\"CANCEL\",\"REJECTED\",\"LEAD_EXPIRED\"]",
+            "o-rule_version": "\"2026-12-09-poc\"",
+            "o-survey_type": ""
+          },
+          {
+            "_id": "R03",
+            "_description": "task.created with COLLABORATION_FORM: no status. Java stores task_id in application_form.lora_collab_task_id. Page case 3 / CSV row 3.",
+            "i-event_type": "\"TASK_CREATED\"",
+            "i-loan_status": "",
+            "i-task_type": "\"COLLABORATION_FORM\"",
+            "i-assistance_channel": "",
+            "i-survey_location_type": "",
+            "o-target_status": "",
+            "o-rule_id": "\"R03\"",
+            "o-reason": "\"TASK_ID_STORED_ONLY\"",
+            "o-skip_when_current_in": "",
+            "o-rule_version": "\"2026-12-09-poc\"",
+            "o-survey_type": ""
+          },
+          {
+            "_id": "R03B",
+            "_description": "task.created with any other task type: ignored.",
+            "i-event_type": "\"TASK_CREATED\"",
+            "i-loan_status": "",
+            "i-task_type": "",
+            "i-assistance_channel": "",
+            "i-survey_location_type": "",
+            "o-target_status": "",
+            "o-rule_id": "\"R03B\"",
+            "o-reason": "\"TASK_TYPE_IGNORED\"",
+            "o-skip_when_current_in": "",
+            "o-rule_version": "\"2026-12-09-poc\"",
+            "o-survey_type": ""
+          },
+          {
+            "_id": "R04",
+            "_description": "submission_date_changed sets USER_CONFIRMED, but not when the lead is already at or after survey (the event also fires at survey entry). Page case 4 / CSV row 4.",
+            "i-event_type": "\"SUBMISSION_DATE_CHANGED\"",
+            "i-loan_status": "",
+            "i-task_type": "",
+            "i-assistance_channel": "",
+            "i-survey_location_type": "",
+            "o-target_status": "\"USER_CONFIRMED\"",
+            "o-rule_id": "\"R04\"",
+            "o-reason": "",
+            "o-skip_when_current_in": "[\"SURVEY\",\"APPROVAL_IN_PROGRESS\",\"APPROVED\",\"DONE_GO_LIVE\",\"DISBURSED\",\"CANCEL\",\"REJECTED\",\"LEAD_EXPIRED\"]",
+            "o-rule_version": "\"2026-12-09-poc\"",
+            "o-survey_type": ""
+          },
+          {
+            "_id": "R05A",
+            "_description": "pre_qualified with survey_location_type branch: SURVEY, survey_type WALKIN. Page case 5 / CSV row 5.",
+            "i-event_type": "\"STATUS_CHANGED\"",
+            "i-loan_status": "\"pre_qualified\"",
+            "i-task_type": "",
+            "i-assistance_channel": "",
+            "i-survey_location_type": "\"branch\"",
+            "o-target_status": "\"SURVEY\"",
+            "o-rule_id": "\"R05A\"",
+            "o-reason": "",
+            "o-skip_when_current_in": "",
+            "o-rule_version": "\"2026-12-09-poc\"",
+            "o-survey_type": "\"WALKIN\""
+          },
+          {
+            "_id": "R05B",
+            "_description": "pre_qualified with survey_location_type home: SURVEY, survey_type SURVEY.",
+            "i-event_type": "\"STATUS_CHANGED\"",
+            "i-loan_status": "\"pre_qualified\"",
+            "i-task_type": "",
+            "i-assistance_channel": "",
+            "i-survey_location_type": "\"home\"",
+            "o-target_status": "\"SURVEY\"",
+            "o-rule_id": "\"R05B\"",
+            "o-reason": "",
+            "o-skip_when_current_in": "",
+            "o-rule_version": "\"2026-12-09-poc\"",
+            "o-survey_type": "\"SURVEY\""
+          },
+          {
+            "_id": "R05C",
+            "_description": "pre_qualified with survey_location_type virtual: SURVEY, survey_type VIRTUAL (new onboarding enum value).",
+            "i-event_type": "\"STATUS_CHANGED\"",
+            "i-loan_status": "\"pre_qualified\"",
+            "i-task_type": "",
+            "i-assistance_channel": "",
+            "i-survey_location_type": "\"virtual\"",
+            "o-target_status": "\"SURVEY\"",
+            "o-rule_id": "\"R05C\"",
+            "o-reason": "",
+            "o-skip_when_current_in": "",
+            "o-rule_version": "\"2026-12-09-poc\"",
+            "o-survey_type": "\"VIRTUAL\""
+          },
+          {
+            "_id": "R05",
+            "_description": "pre_qualified without a usable survey_location_type: SURVEY, no survey_type (survey fields are optional per Confluence 1.5).",
+            "i-event_type": "\"STATUS_CHANGED\"",
+            "i-loan_status": "\"pre_qualified\"",
+            "i-task_type": "",
+            "i-assistance_channel": "",
+            "i-survey_location_type": "",
+            "o-target_status": "\"SURVEY\"",
+            "o-rule_id": "\"R05\"",
+            "o-reason": "",
+            "o-skip_when_current_in": "",
+            "o-rule_version": "\"2026-12-09-poc\"",
+            "o-survey_type": ""
+          },
+          {
+            "_id": "R06",
+            "_description": "task.assigned with SURVEY, 4W_VIRTUAL_SURVEY, 4W_BRANCH_SURVEY or 4W_HOME_SURVEY: SURVEY. Page case 6 / CSV row 6.",
+            "i-event_type": "\"TASK_ASSIGNED\"",
+            "i-loan_status": "",
+            "i-task_type": "\"SURVEY\",\"4W_VIRTUAL_SURVEY\",\"4W_BRANCH_SURVEY\",\"4W_HOME_SURVEY\"",
+            "i-assistance_channel": "",
+            "i-survey_location_type": "",
+            "o-target_status": "\"SURVEY\"",
+            "o-rule_id": "\"R06\"",
+            "o-reason": "",
+            "o-skip_when_current_in": "",
+            "o-rule_version": "\"2026-12-09-poc\"",
+            "o-survey_type": ""
+          },
+          {
+            "_id": "R06B",
+            "_description": "task.assigned with any other task type (for example RESURVEY, ENVIRONMENT_CHECK): ignored.",
+            "i-event_type": "\"TASK_ASSIGNED\"",
+            "i-loan_status": "",
+            "i-task_type": "",
+            "i-assistance_channel": "",
+            "i-survey_location_type": "",
+            "o-target_status": "",
+            "o-rule_id": "\"R06B\"",
+            "o-reason": "\"TASK_TYPE_IGNORED\"",
+            "o-skip_when_current_in": "",
+            "o-rule_version": "\"2026-12-09-poc\"",
+            "o-survey_type": ""
+          },
+          {
+            "_id": "R07",
+            "_description": "pre_approved: APPROVAL_IN_PROGRESS. OPEN SCOPE QUESTION: SUBMIT_SURVEY (Page case 13) has no event of its own; Arie CSV row 10 merges it into pre_approved while the Page keeps it out of scope. Not decided. Page case 14 / CSV row 10.",
+            "i-event_type": "\"STATUS_CHANGED\"",
+            "i-loan_status": "\"pre_approved\"",
+            "i-task_type": "",
+            "i-assistance_channel": "",
+            "i-survey_location_type": "",
+            "o-target_status": "\"APPROVAL_IN_PROGRESS\"",
+            "o-rule_id": "\"R07\"",
+            "o-reason": "",
+            "o-skip_when_current_in": "",
+            "o-rule_version": "\"2026-12-09-poc\"",
+            "o-survey_type": ""
+          },
+          {
+            "_id": "R08",
+            "_description": "approved: APPROVED. Page case 15 / CSV row 11.",
+            "i-event_type": "\"STATUS_CHANGED\"",
+            "i-loan_status": "\"approved\"",
+            "i-task_type": "",
+            "i-assistance_channel": "",
+            "i-survey_location_type": "",
+            "o-target_status": "\"APPROVED\"",
+            "o-rule_id": "\"R08\"",
+            "o-reason": "",
+            "o-skip_when_current_in": "",
+            "o-rule_version": "\"2026-12-09-poc\"",
+            "o-survey_type": ""
+          },
+          {
+            "_id": "R09",
+            "_description": "live (final LORA name, not GO_LIVE): DONE_GO_LIVE. Page case 16 / CSV row 12.",
+            "i-event_type": "\"STATUS_CHANGED\"",
+            "i-loan_status": "\"live\"",
+            "i-task_type": "",
+            "i-assistance_channel": "",
+            "i-survey_location_type": "",
+            "o-target_status": "\"DONE_GO_LIVE\"",
+            "o-rule_id": "\"R09\"",
+            "o-reason": "",
+            "o-skip_when_current_in": "",
+            "o-rule_version": "\"2026-12-09-poc\"",
+            "o-survey_type": ""
+          },
+          {
+            "_id": "R10",
+            "_description": "disbursed: DISBURSED. Page case 17 / CSV row 13.",
+            "i-event_type": "\"STATUS_CHANGED\"",
+            "i-loan_status": "\"disbursed\"",
+            "i-task_type": "",
+            "i-assistance_channel": "",
+            "i-survey_location_type": "",
+            "o-target_status": "\"DISBURSED\"",
+            "o-rule_id": "\"R10\"",
+            "o-reason": "",
+            "o-skip_when_current_in": "",
+            "o-rule_version": "\"2026-12-09-poc\"",
+            "o-survey_type": ""
+          },
+          {
+            "_id": "R11",
+            "_description": "canceled (LORA spelling with one L): CANCEL. Page case 10 / CSV row 14.",
+            "i-event_type": "\"STATUS_CHANGED\"",
+            "i-loan_status": "\"canceled\"",
+            "i-task_type": "",
+            "i-assistance_channel": "",
+            "i-survey_location_type": "",
+            "o-target_status": "\"CANCEL\"",
+            "o-rule_id": "\"R11\"",
+            "o-reason": "",
+            "o-skip_when_current_in": "",
+            "o-rule_version": "\"2026-12-09-poc\"",
+            "o-survey_type": ""
+          },
+          {
+            "_id": "R12",
+            "_description": "rejected: REJECTED. Page case 11 / CSV row 15.",
+            "i-event_type": "\"STATUS_CHANGED\"",
+            "i-loan_status": "\"rejected\"",
+            "i-task_type": "",
+            "i-assistance_channel": "",
+            "i-survey_location_type": "",
+            "o-target_status": "\"REJECTED\"",
+            "o-rule_id": "\"R12\"",
+            "o-reason": "",
+            "o-skip_when_current_in": "",
+            "o-rule_version": "\"2026-12-09-poc\"",
+            "o-survey_type": ""
+          },
+          {
+            "_id": "R13",
+            "_description": "expired: LEAD_EXPIRED. Page case 12 / CSV row 16.",
+            "i-event_type": "\"STATUS_CHANGED\"",
+            "i-loan_status": "\"expired\"",
+            "i-task_type": "",
+            "i-assistance_channel": "",
+            "i-survey_location_type": "",
+            "o-target_status": "\"LEAD_EXPIRED\"",
+            "o-rule_id": "\"R13\"",
+            "o-reason": "",
+            "o-skip_when_current_in": "",
+            "o-rule_version": "\"2026-12-09-poc\"",
+            "o-survey_type": ""
+          },
+          {
+            "_id": "R14",
+            "_description": "nego_request (REQUESTED, APPROVED, REJECTED, LOCKED): no status change here. The nego handler owns it. Page cases 7 and 8 / CSV rows 7 and 8.",
+            "i-event_type": "\"NEGO_REQUEST\"",
+            "i-loan_status": "",
+            "i-task_type": "",
+            "i-assistance_channel": "",
+            "i-survey_location_type": "",
+            "o-target_status": "",
+            "o-rule_id": "\"R14\"",
+            "o-reason": "\"NEGO_REQUEST_NOT_A_STATUS_EVENT\"",
+            "o-skip_when_current_in": "",
+            "o-rule_version": "\"2026-12-09-poc\"",
+            "o-survey_type": ""
+          },
+          {
+            "_id": "R15",
+            "_description": "cancellation_request: no status change from this event. The terminal status comes from the canceled status event (R11). REQUEST_CANCEL (Page case 9, CSV row 9) is out of scope for the mapping; this row only gives the log a reason.",
+            "i-event_type": "\"CANCELLATION_REQUEST\"",
+            "i-loan_status": "",
+            "i-task_type": "",
+            "i-assistance_channel": "",
+            "i-survey_location_type": "",
+            "o-target_status": "",
+            "o-rule_id": "\"R15\"",
+            "o-reason": "\"CANCELLATION_REQUEST_NOT_A_STATUS_EVENT\"",
+            "o-skip_when_current_in": "",
+            "o-rule_version": "\"2026-12-09-poc\"",
+            "o-survey_type": ""
+          },
+          {
+            "_id": "R99",
+            "_description": "Catch-all. No target_status. Covers an unknown event type, an unknown loan status, an unlisted channel. Must stay last.",
+            "i-event_type": "",
+            "i-loan_status": "",
+            "i-task_type": "",
+            "i-assistance_channel": "",
+            "i-survey_location_type": "",
+            "o-target_status": "",
+            "o-rule_id": "\"R99\"",
+            "o-reason": "\"NO_RULE\"",
+            "o-skip_when_current_in": "",
+            "o-rule_version": "\"2026-12-09-poc\"",
+            "o-survey_type": ""
+          }
+        ],
+        "passThrough": false,
+        "inputField": null,
+        "outputPath": null,
+        "executionMode": "single"
+      }
+    },
+    {
+      "id": "f1c0a7de-4b0a-4f35-9a71-5b1b9d1c0002",
+      "type": "outputNode",
+      "name": "Response",
+      "position": {
+        "x": 845,
+        "y": 230
+      },
+      "content": {
+        "schema": ""
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "f1c0a7de-4b0a-4f35-9a71-5b1b9d1c0010",
+      "type": "edge",
+      "sourceId": "f1c0a7de-4b0a-4f35-9a71-5b1b9d1c0000",
+      "targetId": "f1c0a7de-4b0a-4f35-9a71-5b1b9d1c0001"
+    },
+    {
+      "id": "f1c0a7de-4b0a-4f35-9a71-5b1b9d1c0011",
+      "type": "edge",
+      "sourceId": "f1c0a7de-4b0a-4f35-9a71-5b1b9d1c0001",
+      "targetId": "f1c0a7de-4b0a-4f35-9a71-5b1b9d1c0002"
+    }
+  ]
+}

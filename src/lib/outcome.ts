@@ -16,6 +16,7 @@ export type DecisionFields = {
   reason: unknown;
   ruleVersion: unknown;
   skipWhenCurrentIn: string[];
+  extras: Record<string, unknown>;
 };
 
 export type ResolveResult = {
@@ -67,17 +68,31 @@ function asStringList(value: unknown): string[] {
   return [];
 }
 
+const KNOWN_OUTPUT_FIELDS = new Set([
+  "rule_id",
+  "reason",
+  "rule_version",
+  "skip_when_current_in",
+]);
+
 export function extractDecisionFields(
   raw: unknown,
   statusField: string = DEFAULT_STATUS_FIELD,
 ): DecisionFields {
   const result = readResultObject(raw);
+  const extras: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(result)) {
+    if (key === statusField || KNOWN_OUTPUT_FIELDS.has(key)) continue;
+    if (value === null || value === undefined || value === "") continue;
+    extras[key] = value;
+  }
   return {
     suggestedStatus: asStatusString(result[statusField]),
     ruleId: result.rule_id ?? null,
     reason: result.reason ?? null,
     ruleVersion: result.rule_version ?? null,
     skipWhenCurrentIn: asStringList(result.skip_when_current_in),
+    extras,
   };
 }
 
