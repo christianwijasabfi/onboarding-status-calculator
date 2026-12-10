@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { FlattenConverter } from "./FlattenConverter";
 import { HowToUse } from "./HowToUse";
 import { OutcomeLegend } from "./OutcomeLegend";
 import {
@@ -455,6 +456,17 @@ export function App() {
           >
             Simple fields
           </button>
+          <button
+            type="button"
+            role="tab"
+            className="secondary"
+            aria-selected={false}
+            onClick={() =>
+              document.getElementById("flatten-converter")?.scrollIntoView({ behavior: "smooth" })
+            }
+          >
+            Flatten converter
+          </button>
         </div>
         {inputMode === "event" ? (
           <>
@@ -533,13 +545,34 @@ export function App() {
         )}
         <h2 style={{ marginTop: 16 }}>Derived decision input (read-only)</h2>
         <pre>{JSON.stringify(decisionInput?.input ?? null, null, 2)}</pre>
+        {decisionInput?.flattenDropped.length ? (
+          <p className="banner warn">
+            Dropped arrays/nulls:{" "}
+            <code>
+              {decisionInput.flattenDropped
+                .map((item) => `${item.key} (${item.reason})`)
+                .join(", ")}
+            </code>
+          </p>
+        ) : null}
+        {decisionInput?.collisions.length ? (
+          <p className="banner warn">
+            Collisions (winner listed):{" "}
+            {decisionInput.collisions.map((item) => (
+              <code key={item.key} style={{ display: "block" }}>
+                {item.key}: {JSON.stringify(item.winner)} won over{" "}
+                {item.losers.map((loser) => JSON.stringify(loser)).join(", ")}
+              </code>
+            ))}
+          </p>
+        ) : null}
         {decisionInput?.droppedKeys.length ? (
           <p className="banner warn">
             Dropped / denied (not sent to GoRules):{" "}
             <code>{decisionInput.droppedKeys.join(", ")}</code>
           </p>
         ) : (
-          <p className="muted">No keys dropped (arrays, nulls, and deny-list).</p>
+          <p className="muted">No deny-list keys dropped.</p>
         )}
         <p className="muted">
           Allowed from <code>{currentStatus}</code>:{" "}
@@ -552,6 +585,8 @@ export function App() {
         </div>
         {runError ? <div className="banner error">{runError}</div> : null}
       </section>
+
+      <FlattenConverter />
 
       {rawOutput !== null || outcome ? (
         <section className="card">

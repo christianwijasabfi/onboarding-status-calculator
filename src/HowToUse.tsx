@@ -61,7 +61,7 @@ export function HowToUse() {
           <p>
             Paste the event as onboarding receives it: a NATS <code>subject</code> plus the body{" "}
             <code>{`{ "timestamp": ..., "values": {...}, "tenant_values": {...} }`}</code>.
-            Status events may also carry <code>document_data</code>. Keys may use a{" "}
+            Any event type may carry <code>document_data</code>. Keys may use a{" "}
             <code>$.</code> prefix. You can wrap the body in <code>body</code> if that is how
             you captured it.
           </p>
@@ -71,10 +71,12 @@ export function HowToUse() {
             <code>loan_status</code> from <code>document_status</code>, <code>task_type</code>,{" "}
             <code>assistance_channel</code>, <code>survey_location_type</code>); flatten nested
             objects with the full path joined by <code>_</code>; drop arrays and nulls;{" "}
-            <code>values</code> wins over <code>tenant_values</code>; <code>document_data</code>{" "}
-            last; core keys win; then the deny-list. The derived flat input and dropped/denied
-            keys are shown next to the result. Current onboarding status is never sent to
-            GoRules.
+            <code>document_data</code> is read on every event type; a real top-level key wins
+            over a nested path with the same flat name; <code>values</code> wins over{" "}
+            <code>tenant_values</code>; both win over <code>document_data</code>; core keys win
+            over everything; then the deny-list. The derived flat input, dropped arrays/nulls,
+            collisions, and denied keys are shown next to the result. Current onboarding status
+            is never sent to GoRules.
           </p>
           <p>
             Use <strong>Sample event</strong> to load one example per event type covered by the
@@ -83,10 +85,20 @@ export function HowToUse() {
           </p>
           <p>
             Deny-list patterns: <code>name</code>, <code>phone</code>, <code>mobile</code>,{" "}
-            <code>nik</code>, <code>email</code>, <code>address</code>. A key is dropped if,
-            after stripping a leading <code>$.</code> and lowercasing, a pattern is one of its{" "}
-            <code>_</code> tokens or the key ends with that pattern. Core keys are never
-            dropped.
+            <code>nik</code>, <code>email</code>, <code>address</code>, <code>others</code>,{" "}
+            <code>catatan</code>, <code>reason</code>. A key is dropped if, after stripping a
+            leading <code>$.</code> and lowercasing, a pattern is one of its <code>_</code>{" "}
+            tokens or the key ends with that pattern. Empty or repeated tokens do not throw.
+            Core keys are never dropped.
+          </p>
+
+          <h3>Flatten converter</h3>
+          <p>
+            Use <strong>Flatten converter</strong> to paste any JSON object and see the flat key
+            map (pretty JSON) with a Copy button. It uses the same flatten code as event
+            derivation. Arrays and nulls are listed as dropped; collisions show which value won.{" "}
+            <strong>Apply deny-list</strong> is on by default and lists denied keys separately.
+            A nested sample is prefilled and converted on load.
           </p>
 
           <h3>Run the bundled test cases</h3>

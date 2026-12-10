@@ -1,8 +1,10 @@
 import {
   applyInputDenyList,
   CORE_INPUT_KEYS,
-  flattenPayload,
+  flattenToKeyMap,
+  mergeFlattenLayers,
   type BuiltDecisionInput,
+  type FlattenCollision,
 } from "./outcome";
 
 const SUBJECT_TO_EVENT_TYPE: Array<[string, string]> = [
@@ -43,8 +45,9 @@ function scalarString(value: unknown): string {
 
 /**
  * Derive the GoRules decision input from a raw LORA event envelope.
- * Merge order: tenant_values, then values (wins), then document_data (wins),
- * then core keys (event_type from subject; loan_status from document_status).
+ * document_data is read for every event type.
+ * Collision order: document_data, then tenant_values, then values (wins),
+ * then a real top-level key already applied inside each flatten, then core keys.
  * Then the deny-list.
  */
 export function deriveFromLoraEvent(raw: unknown): BuiltDecisionInput {
@@ -54,27 +57,47 @@ export function deriveFromLoraEvent(raw: unknown): BuiltDecisionInput {
   const root = raw as Record<string, unknown>;
   const body = asRecord(root.body && typeof root.body === "object" ? root.body : root);
   const subject = scalarString(root.subject ?? root.nats_subject ?? body.subject);
-  const tenant = flattenPayload(body.tenant_values ?? root.tenant_values);
-  const values = flattenPayload(body.values ?? root.values);
-  const documentData = flattenPayload(body.document_data ?? root.document_data);
-  const merged: Record<string, unknown> = { ...tenant, ...values, ...documentData };
+  const merged = mergeFlattenLayers([
+    { source: "document_data", result: flattenToKeyMap(body.document_data ?? root.document_data) },
+    { source: "tenant_values", result: flattenToKeyMap(body.tenant_values ?? root.tenant_values) },
+    { source: "values", result: flattenToKeyMap(body.values ?? root.values) },
+  ]);
 
   const eventType = eventTypeFromSubject(subject);
   const loanStatus =
-    scalarString(merged.loan_status) || scalarString(merged.document_status);
+    scalarString(merged.map.loan_status) || scalarString(merged.map.document_status);
   const named: Record<string, unknown> = {};
   if (eventType) named.event_type = eventType;
   if (loanStatus) named.loan_status = loanStatus;
   for (const key of CORE_INPUT_KEYS) {
     if (key === "event_type" || key === "loan_status") continue;
-    const value = scalarString(merged[key]);
+    const value = scalarString(merged.map[key]);
     if (value) named[key] = value;
   }
 
-  const withCore = { ...merged, ...named };
+  const collisions: FlattenCollision[] = [...merged.collisions];
+  const withCore = { ...merged.map };
+  for (const [key, value] of Object.entries(named)) {
+    if (key in withCore && !Object.is(withCore[key], value)) {
+      const existing = collisions.find((item) => item.key === key);
+      if (existing) {
+        existing.losers.push(existing.winner);
+        existing.winner = value;
+      } else {
+        collisions.push({ key, winner: value, losers: [withCore[key]] });
+      }
+    }
+    withCore[key] = value;
+  }
   delete withCore.current_status;
   delete withCore.currentStatus;
-  return applyInputDenyList(withCore);
+  const denied = applyInputDenyList(withCore);
+  return {
+    input: denied.input,
+    droppedKeys: denied.droppedKeys,
+    flattenDropped: merged.dropped,
+    collisions,
+  };
 }
 
 export function deriveFromLoraEventText(text: string): BuiltDecisionInput {

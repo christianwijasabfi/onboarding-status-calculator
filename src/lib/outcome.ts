@@ -153,34 +153,133 @@ export function resolveOutcome(options: {
 }
 
 export function normalizeFlattenKey(key: string): string {
-  let cleaned = key;
+  let cleaned = String(key ?? "");
   if (cleaned.startsWith("$.")) cleaned = cleaned.slice(2);
   else if (cleaned.startsWith("$")) cleaned = cleaned.replace(/^\$\.?/, "");
   return cleaned.replace(/\./g, "_");
 }
 
+export type FlattenDrop = { key: string; reason: "array" | "null" };
+
+export type FlattenCollision = {
+  key: string;
+  winner: unknown;
+  losers: unknown[];
+};
+
+export type FlattenResult = {
+  map: Record<string, unknown>;
+  dropped: FlattenDrop[];
+  collisions: FlattenCollision[];
+};
+
+function recordCollision(
+  collisions: FlattenCollision[],
+  key: string,
+  previous: unknown,
+  winner: unknown,
+) {
+  if (Object.is(previous, winner)) return;
+  const existing = collisions.find((item) => item.key === key);
+  if (existing) {
+    existing.losers.push(existing.winner);
+    existing.winner = winner;
+  } else {
+    collisions.push({ key, winner, losers: [previous] });
+  }
+}
+
+function assignFlattened(
+  map: Record<string, unknown>,
+  collisions: FlattenCollision[],
+  path: string,
+  value: unknown,
+) {
+  if (path in map) {
+    recordCollision(collisions, path, map[path], value);
+  }
+  map[path] = value;
+}
+
+function joinFlattenPath(prefix: string, segment: string): string {
+  if (!prefix) return segment;
+  if (!segment) return prefix;
+  return `${prefix}_${segment}`;
+}
+
 /**
  * Flatten nested objects to `path_joined_with_underscores`. Arrays and nulls
- * are dropped. A leading `$.` on a key is stripped.
+ * are dropped. A leading `$.` on a key is stripped. A real top-level key wins
+ * over a nested path that flattens to the same name.
  */
-export function flattenPayload(value: unknown, prefix = ""): Record<string, unknown> {
-  if (value === null || value === undefined) return {};
-  if (Array.isArray(value)) return {};
-  if (typeof value !== "object") {
-    return prefix ? { [prefix]: value } : {};
-  }
-  const out: Record<string, unknown> = {};
-  for (const [key, child] of Object.entries(value as Record<string, unknown>)) {
-    if (child === null || child === undefined || Array.isArray(child)) continue;
-    const segment = normalizeFlattenKey(key);
-    const path = prefix ? `${prefix}_${segment}` : segment;
-    if (typeof child === "object") {
-      Object.assign(out, flattenPayload(child, path));
-    } else {
-      out[path] = child;
+export function flattenToKeyMap(value: unknown, prefix = ""): FlattenResult {
+  const map: Record<string, unknown> = {};
+  const dropped: FlattenDrop[] = [];
+  const collisions: FlattenCollision[] = [];
+
+  function walk(node: unknown, path: string) {
+    if (node === null || node === undefined) {
+      if (path) dropped.push({ key: path, reason: "null" });
+      return;
+    }
+    if (Array.isArray(node)) {
+      dropped.push({ key: path || "(root)", reason: "array" });
+      return;
+    }
+    if (typeof node !== "object") {
+      if (path) assignFlattened(map, collisions, path, node);
+      return;
+    }
+
+    const entries = Object.entries(node as Record<string, unknown>);
+    for (const [rawKey, child] of entries) {
+      const segment = normalizeFlattenKey(rawKey);
+      const childPath = joinFlattenPath(path, segment);
+      if (child === null || child === undefined) {
+        dropped.push({ key: childPath, reason: "null" });
+      } else if (Array.isArray(child)) {
+        dropped.push({ key: childPath, reason: "array" });
+      }
+    }
+    for (const [rawKey, child] of entries) {
+      if (child === null || child === undefined || Array.isArray(child)) continue;
+      if (typeof child !== "object") continue;
+      const segment = normalizeFlattenKey(rawKey);
+      walk(child, joinFlattenPath(path, segment));
+    }
+    for (const [rawKey, child] of entries) {
+      if (child === null || child === undefined || Array.isArray(child)) continue;
+      if (typeof child === "object") continue;
+      const segment = normalizeFlattenKey(rawKey);
+      assignFlattened(map, collisions, joinFlattenPath(path, segment), child);
     }
   }
-  return out;
+
+  walk(value, prefix);
+  return { map, dropped, collisions };
+}
+
+export function flattenPayload(value: unknown, prefix = ""): Record<string, unknown> {
+  return flattenToKeyMap(value, prefix).map;
+}
+
+export function mergeFlattenLayers(
+  layers: Array<{ source: string; result: FlattenResult }>,
+): FlattenResult {
+  const map: Record<string, unknown> = {};
+  const dropped: FlattenDrop[] = [];
+  const collisions: FlattenCollision[] = [];
+  for (const layer of layers) {
+    dropped.push(...layer.result.dropped);
+    collisions.push(...layer.result.collisions);
+    for (const [key, value] of Object.entries(layer.result.map)) {
+      if (key in map) {
+        recordCollision(collisions, key, map[key], value);
+      }
+      map[key] = value;
+    }
+  }
+  return { map, dropped, collisions };
 }
 
 export const CORE_INPUT_KEYS = [
@@ -191,12 +290,23 @@ export const CORE_INPUT_KEYS = [
   "survey_location_type",
 ] as const;
 
-export const DEFAULT_DENY_PATTERNS = ["name", "phone", "mobile", "nik", "email", "address"];
+export const DEFAULT_DENY_PATTERNS = [
+  "name",
+  "phone",
+  "mobile",
+  "nik",
+  "email",
+  "address",
+  "others",
+  "catatan",
+  "reason",
+];
 
 const CORE_INPUT_KEY_SET = new Set<string>(CORE_INPUT_KEYS);
 
 function normalizeDenyKey(key: string): string {
-  return key.startsWith("$.") ? key.slice(2) : key;
+  const text = String(key ?? "");
+  return text.startsWith("$.") ? text.slice(2) : text;
 }
 
 export function isDeniedInputKey(
@@ -204,15 +314,19 @@ export function isDeniedInputKey(
   patterns: string[] = DEFAULT_DENY_PATTERNS,
 ): boolean {
   const normalized = normalizeDenyKey(key);
+  if (!normalized) return false;
   if (CORE_INPUT_KEY_SET.has(normalized) || CORE_INPUT_KEY_SET.has(key)) {
     return false;
   }
   const lower = normalized.toLowerCase();
-  const tokens = lower.split("_").filter(Boolean);
-  return patterns.some((pattern) => {
-    const p = pattern.toLowerCase();
-    return tokens.includes(p) || lower.endsWith(p);
-  });
+  const tokens = lower.split("_").filter((token) => token.length > 0);
+  for (const pattern of patterns) {
+    if (pattern == null) continue;
+    const p = String(pattern).toLowerCase().trim();
+    if (!p) continue;
+    if (tokens.includes(p) || lower.endsWith(p)) return true;
+  }
+  return false;
 }
 
 export function applyInputDenyList(
@@ -235,7 +349,26 @@ export function applyInputDenyList(
 export type BuiltDecisionInput = {
   input: Record<string, unknown>;
   droppedKeys: string[];
+  flattenDropped: FlattenDrop[];
+  collisions: FlattenCollision[];
 };
+
+function overlayCoreKeys(
+  map: Record<string, unknown>,
+  named: Record<string, unknown>,
+  collisions: FlattenCollision[],
+): Record<string, unknown> {
+  const merged = { ...map };
+  for (const [key, value] of Object.entries(named)) {
+    if (key in merged) {
+      recordCollision(collisions, key, merged[key], value);
+    }
+    merged[key] = value;
+  }
+  delete merged.current_status;
+  delete merged.currentStatus;
+  return merged;
+}
 
 export function buildDecisionInput(fields: {
   eventType: string;
@@ -245,15 +378,68 @@ export function buildDecisionInput(fields: {
   surveyLocationType: string;
   extraJson: unknown;
 }): BuiltDecisionInput {
-  const extra = flattenPayload(fields.extraJson);
+  const extra = flattenToKeyMap(fields.extraJson);
   const named: Record<string, unknown> = {};
   if (fields.eventType !== "") named.event_type = fields.eventType;
   if (fields.loanStatus !== "") named.loan_status = fields.loanStatus;
   if (fields.taskType !== "") named.task_type = fields.taskType;
   if (fields.assistanceChannel !== "") named.assistance_channel = fields.assistanceChannel;
   if (fields.surveyLocationType !== "") named.survey_location_type = fields.surveyLocationType;
-  const merged = { ...extra, ...named };
-  delete merged.current_status;
-  delete merged.currentStatus;
-  return applyInputDenyList(merged);
+  const collisions = [...extra.collisions];
+  const merged = overlayCoreKeys(extra.map, named, collisions);
+  const denied = applyInputDenyList(merged);
+  return {
+    input: denied.input,
+    droppedKeys: denied.droppedKeys,
+    flattenDropped: extra.dropped,
+    collisions,
+  };
 }
+
+export function convertFlattenObject(
+  value: unknown,
+  applyDenyList = true,
+): BuiltDecisionInput {
+  const extra = flattenToKeyMap(value);
+  if (!applyDenyList) {
+    return {
+      input: extra.map,
+      droppedKeys: [],
+      flattenDropped: extra.dropped,
+      collisions: extra.collisions,
+    };
+  }
+  const denied = applyInputDenyList(extra.map);
+  return {
+    input: denied.input,
+    droppedKeys: denied.droppedKeys,
+    flattenDropped: extra.dropped,
+    collisions: extra.collisions,
+  };
+}
+
+export const FLATTEN_CONVERTER_SAMPLE = {
+  document_status: "pre_qualified",
+  survey_location_type: "branch",
+  customer: {
+    contact: {
+      mobile_number: "080000000000",
+    },
+    full_name: "Sample Customer",
+  },
+  customer_request: {
+    others: "follow-up note",
+  },
+  catatan: "internal note",
+  cancellation_request: {
+    reason: "customer_request",
+  },
+  "$.license_plate_reservation": true,
+  tags: ["ignore-me"],
+  empty: null,
+  extra: "top-level",
+  nested_extra: "top-level-wins",
+  nested: {
+    extra: "nested-loses",
+  },
+};

@@ -36,7 +36,7 @@ describe("deriveFromLoraEvent", () => {
     expect("tags" in built.input).toBe(false);
   });
 
-  it("lets values win over tenant_values, document_data last, core keys win", () => {
+  it("lets values win over tenant_values, both over document_data, core keys win", () => {
     const built = deriveFromLoraEvent({
       subject: "lora.loan.status_changed",
       tenant_values: {
@@ -54,9 +54,27 @@ describe("deriveFromLoraEvent", () => {
       },
     });
     expect(built.input.loan_status).toBe("pre_qualified");
-    expect(built.input.survey_location_type).toBe("branch");
-    expect(built.input.extra).toBe("document");
+    expect(built.input.survey_location_type).toBe("home");
+    expect(built.input.extra).toBe("values");
     expect(built.input.event_type).toBe("STATUS_CHANGED");
+    const extraCollision = built.collisions.find((item) => item.key === "extra");
+    expect(extraCollision?.winner).toBe("values");
+    expect(extraCollision?.losers).toEqual(["document", "tenant"]);
+  });
+
+  it("reads document_data on a non-status event", () => {
+    const built = deriveFromLoraEvent({
+      subject: "lora.task.assigned",
+      values: { task_type: "SURVEY" },
+      tenant_values: {},
+      document_data: {
+        extra_flag: true,
+        task_type: "FROM_DOCUMENT",
+      },
+    });
+    expect(built.input.event_type).toBe("TASK_ASSIGNED");
+    expect(built.input.task_type).toBe("SURVEY");
+    expect(built.input.extra_flag).toBe(true);
   });
 
   it("applies the deny-list after flatten", () => {

@@ -34,17 +34,21 @@ The colored box is the **onboarding process result** (skip guard + ApplicationFo
 
 On first load the calculator opens a sample status-change event (`pre_qualified`, `survey_location_type` `branch`, nested `customer` with a fake `mobile_number`) and current status `USER_CONFIRMED`. It loads the bundled PoC decision and runs automatically.
 
-Paste the event as onboarding receives it: NATS `subject` plus body `{ "timestamp": ..., "values": {...}, "tenant_values": {...} }`. Status events may also carry `document_data`. Keys may use a `$.` prefix.
+Paste the event as onboarding receives it: NATS `subject` plus body `{ "timestamp": ..., "values": {...}, "tenant_values": {...} }`. Any event type may carry `document_data`. Keys may use a `$.` prefix.
 
 Derivation (same as planned onboarding):
 
 1. `event_type` from the subject (`lora.loan.status_changed` → `STATUS_CHANGED`, and so on).
-2. Flatten nested objects; join the path with `_`; strip a leading `$.`; drop arrays and nulls.
-3. Merge `tenant_values`, then `values` (wins), then `document_data` (last).
-4. Core keys win: `event_type`, `loan_status` (from `document_status` if needed), `task_type`, `assistance_channel`, `survey_location_type`.
-5. Apply the deny-list (`name`, `phone`, `mobile`, `nik`, `email`, `address`). Core keys are never dropped.
+2. Flatten nested objects; join the path with `_`; strip a leading `$.`; drop arrays and nulls. A real top-level key wins over a nested path that flattens to the same name.
+3. Read `document_data` on every event type. Merge `document_data`, then `tenant_values`, then `values` (values wins over tenant_values; both win over document_data).
+4. Core keys win over everything: `event_type`, `loan_status` (from `document_status` if needed), `task_type`, `assistance_channel`, `survey_location_type`.
+5. Apply the deny-list (`name`, `phone`, `mobile`, `nik`, `email`, `address`, `others`, `catatan`, `reason`). A pattern matches a `_` token or a key suffix (lowercase). Empty or repeated tokens do not throw. Core keys are never dropped.
 
-The derived flat decision input is shown read-only, with dropped/denied keys next to the result. Use **Sample event** to load one example per covered event type (status changes, channel, submission date, task created/assigned, nego, cancellation). Use the **Simple fields** tab to type the five core keys instead of raw JSON. Current onboarding status is not sent to GoRules. The decision maps status only (no `survey_type` output).
+The derived flat decision input is shown read-only, with dropped arrays/nulls, collisions, and denied keys next to the result. Use **Sample event** to load one example per covered event type (status changes, channel, submission date, task created/assigned, nego, cancellation). Use the **Simple fields** tab to type the five core keys instead of raw JSON. Current onboarding status is not sent to GoRules. The decision maps status only (no `survey_type` output).
+
+### Flatten converter
+
+The **Flatten converter** panel pastes any JSON object (a LORA `values` block or a whole event body) and shows the flat key map as pretty JSON with a **Copy** button. It reuses the same flatten path as event derivation. Arrays and nulls are listed as dropped; collisions show which value won. **Apply deny-list** is on by default and lists denied keys separately. A nested sample is prefilled and converted on load.
 
 ### Bundled test cases
 
@@ -92,7 +96,7 @@ The WASM module is ~16MB. First evaluate downloads it; keep the COOP/COEP header
 
 The default suggested-status field is `target_status` and can be changed in the UI.
 
-Decision **input** is derived from the raw LORA event JSON (or from the simple-fields tab: `event_type`, `loan_status`, `task_type`, `assistance_channel`, `survey_location_type`, plus extra payload JSON). Current onboarding status is **not** sent to the decision.
+Decision **input** is derived from the raw LORA event JSON (or from the simple-fields tab: `event_type`, `loan_status`, `task_type`, `assistance_channel`, `survey_location_type`, plus extra payload JSON). Current onboarding status is **not** sent to the decision. Use the flatten converter to inspect the flat key map without running GoRules.
 
 ## Refresh the state machine port
 
@@ -113,9 +117,9 @@ npm test
 ```
 
 - `src/sm/application-form-sm.test.ts` — port of `ApplicationFormSMTest.java`.
-- `src/lib/outcome.test.ts` — APPLIED / BLOCKED / guard / input shape.
+- `src/lib/outcome.test.ts` — APPLIED / BLOCKED / guard / input shape, flatten converter, deny-list patterns.
 - `src/lib/outcome-guide.test.ts` — each outcome has an explanation and TRD log mapping.
-- `src/lib/lora-event.test.ts` — raw event flatten, `$.` keys, collisions, arrays, deny-list, and every bundled sample evaluates.
+- `src/lib/lora-event.test.ts` — raw event flatten, `$.` keys, collisions, arrays, deny-list, document_data on every event type, and every bundled sample evaluates.
 - `src/lib/zen-engine.test.ts` — example JDM and bundled PoC mapping (rule_version `2026-12-09-poc`) against zen-engine 2.1.12, including the 154-row CSV and zip/JSON presence.
 
 Optional browser check (needs Chrome and `playwright-core`):

@@ -1,6 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { createProductionStateMachine } from "../sm/application-form-sm";
-import { buildDecisionInput, flattenPayload, resolveOutcome } from "./outcome";
+import {
+  buildDecisionInput,
+  convertFlattenObject,
+  DEFAULT_DENY_PATTERNS,
+  FLATTEN_CONVERTER_SAMPLE,
+  flattenPayload,
+  flattenToKeyMap,
+  isDeniedInputKey,
+  resolveOutcome,
+} from "./outcome";
 
 const sm = createProductionStateMachine();
 
@@ -144,5 +153,89 @@ describe("flattenPayload", () => {
         tags: ["a"],
       }),
     ).toEqual({ document_status: "pre_qualified", nested_inner: 1 });
+  });
+});
+
+describe("flatten converter", () => {
+  it("flattens nested paths, strips $., and drops arrays/nulls", () => {
+    const result = flattenToKeyMap({
+      customer: { contact: { mobile_number: "0800" } },
+      "$.license_plate_reservation": true,
+      tags: ["a"],
+      empty: null,
+    });
+    expect(result.map).toEqual({
+      customer_contact_mobile_number: "0800",
+      license_plate_reservation: true,
+    });
+    expect(result.dropped).toEqual([
+      { key: "tags", reason: "array" },
+      { key: "empty", reason: "null" },
+    ]);
+  });
+
+  it("lets a real top-level key win over a nested path", () => {
+    const result = flattenToKeyMap({
+      extra: "top-level",
+      nested: { extra: "nested-loses" },
+    });
+    expect(result.map.nested_extra).toBe("nested-loses");
+    expect(result.map.extra).toBe("top-level");
+    const collision = flattenToKeyMap({
+      a: { b: 1 },
+      a_b: 2,
+    });
+    expect(collision.map.a_b).toBe(2);
+    expect(collision.collisions).toEqual([{ key: "a_b", winner: 2, losers: [1] }]);
+  });
+
+  it("applies deny-list when the toggle is on, and keeps keys when off", () => {
+    const denied = convertFlattenObject(FLATTEN_CONVERTER_SAMPLE, true);
+    const kept = convertFlattenObject(FLATTEN_CONVERTER_SAMPLE, false);
+    expect(denied.droppedKeys).toEqual(
+      [
+        "cancellation_request_reason",
+        "catatan",
+        "customer_contact_mobile_number",
+        "customer_full_name",
+        "customer_request_others",
+      ].sort(),
+    );
+    expect("customer_contact_mobile_number" in denied.input).toBe(false);
+    expect(kept.input.customer_contact_mobile_number).toBe("080000000000");
+    expect(kept.droppedKeys).toEqual([]);
+    expect(denied.input.extra).toBe("top-level");
+    expect(denied.input.nested_extra).toBe("top-level-wins");
+    expect(denied.collisions).toEqual(
+      expect.arrayContaining([{ key: "nested_extra", winner: "top-level-wins", losers: ["nested-loses"] }]),
+    );
+  });
+
+  it("denies the new patterns (others, catatan, reason)", () => {
+    expect(isDeniedInputKey("customer_request_others")).toBe(true);
+    expect(isDeniedInputKey("catatan")).toBe(true);
+    expect(isDeniedInputKey("cancellation_request_reason")).toBe(true);
+  });
+
+  it("never denies core keys and does not throw on empty or repeated tokens", () => {
+    expect(isDeniedInputKey("event_type")).toBe(false);
+    expect(isDeniedInputKey("loan_status")).toBe(false);
+    expect(isDeniedInputKey("task_type")).toBe(false);
+    expect(isDeniedInputKey("assistance_channel")).toBe(false);
+    expect(isDeniedInputKey("survey_location_type")).toBe(false);
+    expect(() => isDeniedInputKey("name_name", ["", "name", "name"])).not.toThrow();
+    expect(isDeniedInputKey("name_name", ["", "name", "name"])).toBe(true);
+    expect(isDeniedInputKey("task_id", ["", null as unknown as string, "  "])).toBe(false);
+    expect(DEFAULT_DENY_PATTERNS).toEqual([
+      "name",
+      "phone",
+      "mobile",
+      "nik",
+      "email",
+      "address",
+      "others",
+      "catatan",
+      "reason",
+    ]);
   });
 });
