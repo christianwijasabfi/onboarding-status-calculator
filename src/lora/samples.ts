@@ -108,10 +108,10 @@ export const LORA_SAMPLES: LoraSample[] = [
   },
   {
     id: "channel-changed",
-    label: "Channel changed → ONLINE",
+    label: "Assistance channel changed → ONLINE",
     currentStatus: "LEAD_PENDING",
     event: {
-      subject: "lora.loan.assistance_channel_changed",
+      subject: "events.ndf4w.internal.e7255e00-9a97-4af2-b36c-5abfb66f81be.assistance_channel_changed",
       timestamp: "2026-12-09T10:00:00Z",
       values: { assistance_channel: "ONLINE" },
       tenant_values: {},
