@@ -11,7 +11,12 @@ import {
 import exampleBatch from "./samples/example-batch.json";
 import exampleDecision from "./samples/example-decision.json";
 import { batchRowMatches, parseBatchText, type BatchCase } from "./lib/batch";
-import { deriveFromLoraEvent, deriveFromLoraEventText } from "./lib/lora-event";
+import {
+  deriveFromLoraEvent,
+  deriveFromLoraEventText,
+  eventTypeFromSubject,
+  loraEventTextHasSubject,
+} from "./lib/lora-event";
 import {
   buildDecisionInput,
   DEFAULT_STATUS_FIELD,
@@ -111,16 +116,25 @@ export function App() {
         extraJson,
       });
 
+  const sampleFallbackEventType = eventTypeFromSubject(
+    String(sampleById(sampleId).event.subject ?? ""),
+  );
+
   const eventDerived = useMemo(() => {
     try {
-      return { built: deriveFromLoraEventText(eventText), error: null as string | null };
+      return {
+        built: deriveFromLoraEventText(eventText, {
+          fallbackEventType: sampleFallbackEventType,
+        }),
+        error: null as string | null,
+      };
     } catch (error) {
       return {
         built: null as BuiltDecisionInput | null,
         error: error instanceof Error ? error.message : String(error),
       };
     }
-  }, [eventText]);
+  }, [eventText, sampleFallbackEventType]);
 
   const decisionInput = inputMode === "event" ? eventDerived.built : simpleInput;
 
@@ -182,14 +196,26 @@ export function App() {
 
   function applySample(id: string, loaded?: LoadedDecision | null) {
     const sample = sampleById(id);
+    const fallbackEventType = eventTypeFromSubject(String(sample.event.subject ?? ""));
+    const keepPastedBody = eventText.trim() !== "" && !loraEventTextHasSubject(eventText);
     setSampleId(sample.id);
-    setEventText(sampleEventJson(sample));
     setCurrentStatus(sample.currentStatus);
     setInputMode("event");
+    if (!keepPastedBody) {
+      setEventText(sampleEventJson(sample));
+    }
     const active = loaded ?? decision;
     if (!active) return;
-    const built = deriveFromLoraEvent(sample.event);
-    void evaluateLoaded(active.jdm, built, sample.currentStatus);
+    try {
+      const built = keepPastedBody
+        ? deriveFromLoraEventText(eventText, { fallbackEventType })
+        : deriveFromLoraEvent(sample.event);
+      void evaluateLoaded(active.jdm, built, sample.currentStatus);
+    } catch (error) {
+      setRawOutput(null);
+      setRunError(error instanceof Error ? error.message : String(error));
+      setOutcome(null);
+    }
   }
 
   useEffect(() => {
@@ -404,8 +430,10 @@ export function App() {
         <p className="muted">
           Paste the raw event as onboarding receives it: NATS <code>subject</code> plus body{" "}
           <code>timestamp</code>, <code>values</code>, <code>tenant_values</code> (status events
-          may include <code>document_data</code>). Keys may use a <code>$.</code> prefix. The
-          calculator derives the same flat decision input onboarding will use.
+          may include <code>document_data</code>). Keys may use a <code>$.</code> prefix. A real
+          LORA body has no <code>subject</code>. In that case <strong>Sample event</strong> sets{" "}
+          <code>event_type</code>. The calculator derives the same flat decision input onboarding
+          will use.
         </p>
         <div className="grid">
           <div>
@@ -421,6 +449,9 @@ export function App() {
                 </option>
               ))}
             </select>
+            <p className="muted">
+              Sets <code>event_type</code> when the JSON has no <code>subject</code>.
+            </p>
           </div>
           <div>
             <label htmlFor="current">Current onboarding status</label>

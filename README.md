@@ -34,7 +34,7 @@ The colored box is the **onboarding process result** (skip guard + ApplicationFo
 
 On first load the calculator opens a sample status-change event (`pre_qualified`, `survey_location_type` `branch`, nested `customer` with a fake `mobile_number`) and current status `USER_CONFIRMED`. It loads the bundled PoC decision and runs automatically.
 
-Paste the event as onboarding receives it: NATS `subject` plus body `{ "timestamp": ..., "values": {...}, "tenant_values": {...} }`. Any event type may carry `document_data`. Keys may use a `$.` prefix.
+Paste the event as onboarding receives it: NATS `subject` plus body `{ "timestamp": ..., "values": {...}, "tenant_values": {...} }`. Any event type may carry `document_data`. Keys may use a `$.` prefix. A real LORA body has no `subject`. Then **Sample event** supplies `event_type`. A `subject` field in the JSON still wins.
 
 Derivation (same as planned onboarding):
 

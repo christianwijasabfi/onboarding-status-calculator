@@ -63,7 +63,10 @@ export function HowToUse() {
             <code>{`{ "timestamp": ..., "values": {...}, "tenant_values": {...} }`}</code>.
             Any event type may carry <code>document_data</code>. Keys may use a{" "}
             <code>$.</code> prefix. You can wrap the body in <code>body</code> if that is how
-            you captured it.
+            you captured it. A real LORA body has no <code>subject</code>. Then{" "}
+            <strong>Sample event</strong> supplies <code>event_type</code> (for example Assistance
+            channel changed → <code>ASSISTANCE_CHANNEL_CHANGED</code>). A <code>subject</code> in
+            the JSON still wins.
           </p>
           <p>
             The app derives the decision input the same way onboarding will:{" "}
@@ -80,8 +83,9 @@ export function HowToUse() {
           </p>
           <p>
             Use <strong>Sample event</strong> to load one example per event type covered by the
-            rules. Selecting a sample fills the editor and re-runs. Use the{" "}
-            <strong>Simple fields</strong> tab if you only want to type the five core keys.
+            rules. Selecting a sample fills the editor and re-runs, unless the editor already has
+            a body with no <code>subject</code>. Then the sample only sets <code>event_type</code>.
+            Use the <strong>Simple fields</strong> tab if you only want to type the five core keys.
           </p>
           <p>
             Deny-list patterns: <code>name</code>, <code>phone</code>, <code>mobile</code>,{" "}

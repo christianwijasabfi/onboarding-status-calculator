@@ -2,7 +2,13 @@ import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { DEFAULT_LORA_SAMPLE_ID, LORA_SAMPLES, sampleById } from "../lora/samples";
-import { deriveFromLoraEvent, eventTypeFromSubject } from "./lora-event";
+import {
+  deriveFromLoraEvent,
+  deriveFromLoraEventText,
+  eventTypeFromSubject,
+  loraEventTextHasSubject,
+  MISSING_EVENT_TYPE_MESSAGE,
+} from "./lora-event";
 import { evaluateJdm, parseJdmJson } from "./zen-engine";
 
 describe("eventTypeFromSubject", () => {
@@ -98,6 +104,30 @@ describe("deriveFromLoraEvent", () => {
     expect("customer_mobile_number" in built.input).toBe(false);
   });
 
+  it("uses fallback event_type when the body has no subject", () => {
+    const built = deriveFromLoraEvent(
+      {
+        timestamp: "2026-12-08T07:14:48.832866674Z",
+        values: { "$.assistance_channel": "ONLINE" },
+        tenant_values: {},
+      },
+      { fallbackEventType: "ASSISTANCE_CHANNEL_CHANGED" },
+    );
+    expect(built.input.event_type).toBe("ASSISTANCE_CHANNEL_CHANGED");
+    expect(built.input.assistance_channel).toBe("ONLINE");
+  });
+
+  it("lets JSON subject win over the Sample event fallback", () => {
+    const built = deriveFromLoraEvent(
+      {
+        subject: "lora.loan.status_changed",
+        values: { "$.assistance_channel": "ONLINE" },
+      },
+      { fallbackEventType: "ASSISTANCE_CHANNEL_CHANGED" },
+    );
+    expect(built.input.event_type).toBe("STATUS_CHANGED");
+  });
+
   it("reads a body envelope", () => {
     const built = deriveFromLoraEvent({
       subject: "lora.task.assigned",
@@ -109,6 +139,42 @@ describe("deriveFromLoraEvent", () => {
     });
     expect(built.input.event_type).toBe("TASK_ASSIGNED");
     expect(built.input.task_type).toBe("SURVEY");
+  });
+});
+
+describe("deriveFromLoraEventText", () => {
+  const bodyOnly = JSON.stringify({
+    timestamp: "2026-12-08T07:14:48.832866674Z",
+    values: { "$.assistance_channel": "ONLINE" },
+    tenant_values: {},
+  });
+
+  it("detects a body with no subject", () => {
+    expect(loraEventTextHasSubject(bodyOnly)).toBe(false);
+    expect(
+      loraEventTextHasSubject(
+        JSON.stringify({
+          subject: "events.ndf4w.internal.x.assistance_channel_changed",
+          values: { assistance_channel: "ONLINE" },
+        }),
+      ),
+    ).toBe(true);
+  });
+
+  it("throws when event_type is missing and there is no fallback", () => {
+    expect(() => deriveFromLoraEventText(bodyOnly)).toThrow(MISSING_EVENT_TYPE_MESSAGE);
+  });
+
+  it("maps a body-only channel event with Sample event fallback to R02", async () => {
+    const built = deriveFromLoraEventText(bodyOnly, {
+      fallbackEventType: "ASSISTANCE_CHANNEL_CHANGED",
+    });
+    const jdm = parseJdmJson(
+      readFileSync(resolve(process.cwd(), "public/downloads/gorules/lora_status_mapping.json"), "utf8"),
+    );
+    const raw = (await evaluateJdm(jdm, built.input)) as { result?: { rule_id?: string; target_status?: string } };
+    expect(raw.result?.rule_id).toBe("R02");
+    expect(raw.result?.target_status).toBe("VERIFIED");
   });
 });
 
