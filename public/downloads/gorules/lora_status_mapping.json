@@ -95,7 +95,7 @@
           {
             "_id": "R02",
             "_description": "assistance_channel_changed with SELF_SERVICE, ONLINE or BRANCH sets VERIFIED. Skip list kept (Christian, 2026-12-09). Page case 2 / CSV row 2.",
-            "i-event_type": "\"CHANNEL_CHANGED\"",
+            "i-event_type": "\"ASSISTANCE_CHANNEL_CHANGED\"",
             "i-loan_status": "",
             "i-task_type": "",
             "i-assistance_channel": "\"SELF_SERVICE\",\"ONLINE\",\"BRANCH\"",

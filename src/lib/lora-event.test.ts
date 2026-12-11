@@ -8,7 +8,14 @@ import { evaluateJdm, parseJdmJson } from "./zen-engine";
 describe("eventTypeFromSubject", () => {
   it("maps NATS subjects used in the samples", () => {
     expect(eventTypeFromSubject("lora.loan.status_changed")).toBe("STATUS_CHANGED");
-    expect(eventTypeFromSubject("lora.loan.assistance_channel_changed")).toBe("CHANNEL_CHANGED");
+    expect(eventTypeFromSubject("lora.loan.assistance_channel_changed")).toBe(
+      "ASSISTANCE_CHANNEL_CHANGED",
+    );
+    expect(
+      eventTypeFromSubject(
+        "events.ndf4w.internal.e7255e00-9a97-4af2-b36c-5abfb66f81be.assistance_channel_changed",
+      ),
+    ).toBe("ASSISTANCE_CHANNEL_CHANGED");
     expect(eventTypeFromSubject("lora.loan.submission_date_changed")).toBe("SUBMISSION_DATE_CHANGED");
     expect(eventTypeFromSubject("lora.task.created")).toBe("TASK_CREATED");
     expect(eventTypeFromSubject("lora.task.assigned")).toBe("TASK_ASSIGNED");

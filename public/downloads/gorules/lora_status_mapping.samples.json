@@ -30,7 +30,7 @@
     {
       "rule_id": "R02",
       "input": {
-        "event_type": "CHANNEL_CHANGED",
+        "event_type": "ASSISTANCE_CHANNEL_CHANGED",
         "assistance_channel": "ONLINE"
       },
       "expected_output": {
@@ -53,7 +53,7 @@
     {
       "rule_id": "R02",
       "input": {
-        "event_type": "CHANNEL_CHANGED",
+        "event_type": "ASSISTANCE_CHANNEL_CHANGED",
         "assistance_channel": "SELF_SERVICE"
       },
       "expected_output": {
@@ -76,7 +76,7 @@
     {
       "rule_id": "R02",
       "input": {
-        "event_type": "CHANNEL_CHANGED",
+        "event_type": "ASSISTANCE_CHANNEL_CHANGED",
         "assistance_channel": "BRANCH"
       },
       "expected_output": {
@@ -99,7 +99,7 @@
     {
       "rule_id": "R02",
       "input": {
-        "event_type": "CHANNEL_CHANGED",
+        "event_type": "ASSISTANCE_CHANNEL_CHANGED",
         "assistance_channel": "ONLINE",
         "submission_date": "2026-12-09T10:00:00Z",
         "status_reservation_expiry": "2026-12-10T00:00:00Z",
@@ -527,7 +527,7 @@
     {
       "rule_id": "R99",
       "input": {
-        "event_type": "CHANNEL_CHANGED",
+        "event_type": "ASSISTANCE_CHANNEL_CHANGED",
         "assistance_channel": "WALKIN"
       },
       "expected_output": {
@@ -539,7 +539,7 @@
     {
       "rule_id": "R99",
       "input": {
-        "event_type": "CHANNEL_CHANGED"
+        "event_type": "ASSISTANCE_CHANNEL_CHANGED"
       },
       "expected_output": {
         "reason": "NO_RULE",

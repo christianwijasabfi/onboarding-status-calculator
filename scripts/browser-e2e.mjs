@@ -57,7 +57,7 @@ console.log("example BLOCKED_BY_STATE_MACHINE ok");
 await page.getByRole("heading", { name: "How to use" }).waitFor();
 await page.getByRole("button", { name: "Load bundled PoC decision" }).click();
 await page.getByText("Loaded: Bundled PoC decision").waitFor();
-await page.locator("#event-type").fill("CHANNEL_CHANGED");
+await page.locator("#event-type").fill("ASSISTANCE_CHANNEL_CHANGED");
 await page.locator("#loan-status").fill("");
 await page.locator("#channel").fill("BRANCH");
 await page.locator("#current").selectOption("CREATED");

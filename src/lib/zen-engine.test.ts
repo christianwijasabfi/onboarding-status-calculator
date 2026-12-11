@@ -80,7 +80,7 @@ describe("bundled batch files vs zen-engine", () => {
   it("parses the PoC CSV including empty expected_target_status", () => {
     const cases = parseBatchText(readFileSync(csvPath, "utf8"));
     expect(cases).toHaveLength(154);
-    expect(cases[0].eventType).toBe("CHANNEL_CHANGED");
+    expect(cases[0].eventType).toBe("ASSISTANCE_CHANNEL_CHANGED");
     expect(cases[0].assistanceChannel).toBe("ONLINE");
     expect(cases[0].expectedStatus).toBe("VERIFIED");
     expect(cases[0].expectedRuleId).toBe("R02");

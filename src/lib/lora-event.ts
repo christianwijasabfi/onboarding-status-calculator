@@ -8,8 +8,8 @@ import {
 } from "./outcome";
 
 const SUBJECT_TO_EVENT_TYPE: Array<[string, string]> = [
-  ["assistance_channel_changed", "CHANNEL_CHANGED"],
-  ["channel_changed", "CHANNEL_CHANGED"],
+  ["assistance_channel_changed", "ASSISTANCE_CHANNEL_CHANGED"],
+  ["channel_changed", "ASSISTANCE_CHANNEL_CHANGED"],
   ["status_changed", "STATUS_CHANGED"],
   ["submission_date_changed", "SUBMISSION_DATE_CHANGED"],
   ["task.created", "TASK_CREATED"],
