@@ -65,7 +65,7 @@ In the app, use **Download GoRules files**. Paths (relative, so they work under 
 - `downloads/gorules/lora_status_mapping.samples.json` (42 sample inputs)
 - `downloads/gorules/lora_status_mapping.test-cases.csv` (154 cases)
 
-The zip is also on GitHub release `build-2026-12-09`.
+The zip is also on GitHub release `build-2026-12-11`.
 
 ### Limits
 
