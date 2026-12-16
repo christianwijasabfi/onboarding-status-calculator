@@ -258,3 +258,62 @@ code {
   font-family: "IBM Plex Mono", ui-monospace, monospace;
   font-size: 0.9em;
 }
+
+/* Edge impact page (edges.html). Scoped so the status calculator keeps its look. */
+.page-nav {
+  margin: 0 0 8px;
+  font-size: 0.9rem;
+}
+
+.edges-page select {
+  display: block;
+  min-width: 220px;
+  padding: 6px 8px;
+  font: inherit;
+  font-weight: 400;
+}
+
+.edges-page .row {
+  align-items: flex-end;
+}
+
+.edges-page h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.edges-page h4 {
+  margin: 16px 0 6px;
+  font-size: 0.95rem;
+}
+
+.edges-page details {
+  margin: 8px 0;
+}
+
+.edges-page summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.edges-page .badge {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  border: 1px solid currentColor;
+}
+
+.edges-page .warn-text {
+  color: #8a5a00;
+}
+
+.edges-page .path {
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-size: 0.85rem;
+}
+
+.edges-page table {
+  margin: 6px 0;
+}
