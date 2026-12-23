@@ -71,6 +71,17 @@ The zip is also on GitHub release `build-2026-12-11`.
 
 The state machine copy is from bravo-onboarding-service master commit `1ab891e7b`. A new status or a new allowed edge needs an onboarding change. This app will not invent those transitions.
 
+## Edge impact page (`edges.html`)
+
+A second page in the same build: `edges.html`, linked from the top of the status calculator. It answers one question: what changes if we add an extra edge to ApplicationFormSM?
+
+- The baseline is the current ApplicationFormSM graph (107 unique edges, the same copy as `src/sm/transitions.ts`). It was re-checked against bravo-onboarding-service master `e18d8de02` (release 4.65.13).
+- Add one or more proposed edges (from, to), or load a proposed edge list as JSON. The JSON shape belongs to this page only; onboarding does not read a published edge file today. In "Full edge list" mode the page also lists baseline edges that the file is missing, because a missing edge would block a move that works today.
+- For each proposed edge the page shows: whether it already exists, whether it is backward, which statuses become newly reachable, which onboarding call sites would start allowing the move (file and line), the side effects the code already runs when a form enters the target status (file and line), and whether the same move exists in ShariaApplicationFormSM.
+- **Backward** means: in the current graph the target can already reach the from status by following existing moves, so the new edge closes a loop. A self loop counts as backward. The page also flags an edge that is backward only together with the other proposed edges.
+- Sharia is a separate graph (`src/sm/sharia-transitions.ts`, 77 edges). It is shown for comparison only. A change to ApplicationFormSM does not change Sharia.
+- Call sites live in `src/edges/callers.ts` and side effects in `src/edges/side-effects.ts`. Re-check their line numbers when you move the pinned onboarding commit in `src/edges/source.ts`.
+
 ## Run locally
 
 ```bash
@@ -120,6 +131,7 @@ npm test
 - `src/lib/outcome.test.ts` — APPLIED / BLOCKED / guard / input shape, flatten converter, deny-list patterns.
 - `src/lib/outcome-guide.test.ts` — each outcome has an explanation and TRD log mapping.
 - `src/lib/lora-event.test.ts` — raw event flatten, `$.` keys, collisions, arrays, deny-list, document_data on every event type, and every bundled sample evaluates.
+- `src/edges/impact.test.ts` — edge impact logic: existing edge, new forward edge, backward edge, cycle, self loop, combined loop, Sharia lookup, stable caller list, proposed list parsing and baseline mismatch.
 - `src/lib/zen-engine.test.ts` — example JDM and bundled PoC mapping (rule_version `2026-12-09-poc`) against zen-engine 2.1.12, including the 154-row CSV and zip/JSON presence.
 
 Optional browser check (needs Chrome and `playwright-core`):

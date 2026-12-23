@@ -4,6 +4,8 @@
  * Source file: bravo-onboarding-service
  *   src/main/java/id/co/bfi/bravo/services/impl/ApplicationFormSM.java
  * Commit: 1ab891e7b
+ * Re-checked on Dec 16, 2026 against master e18d8de02 (release 4.65.13):
+ * the same 107 unique edges.
  *
  * Refresh: copy the constructor body from ApplicationFormSM.java. Each
  * addTransitions(List, List, ...) call becomes one inner array-of-arrays in

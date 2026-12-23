@@ -314,6 +314,9 @@ export function App() {
 
   return (
     <main>
+      <p className="page-nav">
+        <a href="./edges.html">State machine edge impact calculator →</a>
+      </p>
       <h1>Onboarding status calculator</h1>
       <p className="lede">
         Client-side test harness: a GoRules JDM suggests <code>target_status</code>, then
